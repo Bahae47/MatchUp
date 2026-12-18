@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MatchUp · Football in Fès</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="assets/icons.js"></script>
+  <script defer src="matches.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><span class="logo"></span>Match<span>Up</span></div>
+      <nav aria-label="Matches">
+        <button data-page="all" aria-pressed="true">Find matches</button>
+        <button data-page="mine" aria-pressed="false">My matches</button>
+        <button data-page="saved" aria-pressed="false">Saved</button>
+      </nav>
+      <button id="create" class="primary"><i data-icon="Plus"></i>Create match</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="location"><i data-icon="MapPin"></i> Fès, Morocco</div>
+      <h1>Find your<br><em>next match.</em></h1>
+      <p>Pick a game. Grab a spot. Get on the pitch.</p>
+    </section>
+    <div class="toolbar">
+      <h2 id="sectionTitle">Upcoming matches</h2>
+      <div class="filters">
+        <label><i data-icon="CalendarDays"></i>
+          <select id="day" aria-label="Filter by day">
+            <option value="">Any day</option>
+            <option value="0">Today</option>
+            <option value="1">Tomorrow</option>
+            <option value="week">Next 7 days</option>
+          </select><i data-icon="ChevronDown"></i>
+        </label>
+        <label><i data-icon="Users"></i>
+          <select id="format" aria-label="Filter by team size">
+            <option value="">All formats</option>
+            <option value="5">5v5</option><option value="6">6v6</option><option value="7">7v7</option>
+          </select><i data-icon="ChevronDown"></i>
+        </label>
+      </div>
+    </div>
+    <div id="cards"></div>
+    <p id="feedback" role="status"></p>
+    <footer>Local demo · Sample games in Fès · Changes stay in this browser</footer>
+  </main>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="newMatch">
+      <div class="row"><h2 id="editorTitle">Create a match</h2>
+        <button type="button" class="icon" id="close" aria-label="Close"><i data-icon="X"></i></button>
+      </div>
+      <p>Use a pitch you’ve already arranged in Fès. This demo only saves your match on this device.</p>
+      <label>Pitch name<input name="venue" placeholder="e.g. Atlas Arena" maxlength="45" required pattern=".*\S.*"></label>
+      <label>Neighborhood<input name="area" placeholder="e.g. Agdal" maxlength="35" required pattern=".*\S.*"></label>
+      <label>Kickoff<input name="kickoff" type="datetime-local" required></label>
+      <div class="pair">
+        <label>Format<select name="size"><option value="5">5v5</option><option value="6">6v6</option><option value="7">7v7</option></select></label>
+        <label>Level<select name="level"><option>All levels</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
+        <label>Players incl. you<input name="players" type="number" min="1" max="10" value="1" required></label>
+        <label>MAD per player<input name="price" type="number" min="0" max="999" value="30" required></label>
+      </div>
+      <button class="primary">Create match</button>
+    </form>
+  </dialog>
+  <dialog id="cancelDialog" aria-labelledby="cancelTitle">
+    <form method="dialog">
+      <h2 id="cancelTitle">Cancel this match?</h2>
+      <p>The match you created will be removed from this demo.</p>
+      <div class="pair"><button value="keep">Keep match</button><button class="primary" value="delete">Cancel match</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
