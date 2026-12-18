@@ -12,7 +12,7 @@ CREATE TABLE matches (
     organizer_id bigint NOT NULL REFERENCES players(id),
     pitch varchar(45) NOT NULL,
     neighborhood varchar(35) NOT NULL,
-    city varchar(50) NOT NULL DEFAULT 'Fès',
+    city varchar(50) NOT NULL CHECK (length(trim(city)) > 0),
     kickoff timestamptz NOT NULL,
     team_size smallint NOT NULL CHECK (team_size IN (5, 6, 7)),
     group_size smallint NOT NULL CHECK (group_size BETWEEN 1 AND 2 * team_size),

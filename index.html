@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MatchUp · Football in Fès</title>
+  <title>MatchUp · Football across Morocco</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="assets/icons.js"></script>
   <script defer src="matches.js"></script>
@@ -24,15 +24,15 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <h1>Find your next<br>match in <em>Fès.</em></h1>
+        <h1>Find your next<br>match in <em id="destination">Morocco.</em></h1>
         <p>Join a local football game or find players for your team.</p>
       </div>
     </section>
     <div class="wrap">
       <form class="filters" id="search" role="search" aria-label="Find a football match">
-        <label><i data-icon="MapPin"></i><span>Location</span>
-          <select id="area" aria-label="Filter by neighborhood">
-            <option value="">All of Fès</option>
+        <label><i data-icon="MapPin"></i><span>City</span>
+          <select id="city" aria-label="Filter by city">
+            <option value="">All Morocco</option>
           </select><i data-icon="ChevronDown"></i>
         </label>
         <label><i data-icon="CalendarDays"></i><span>Date</span>
@@ -65,6 +65,12 @@
         </div>
         <div class="tools">
           <button id="clear" hidden>Clear filters</button>
+          <label class="sort neighborhoods" id="localFilter" hidden>
+            <i data-icon="MapPin"></i>
+            <select id="area" aria-label="Filter by neighborhood">
+              <option value="">All neighborhoods</option>
+            </select><i data-icon="ChevronDown"></i>
+          </label>
           <label class="sort">
             <i data-icon="ArrowUpDown"></i>
             <select id="order" aria-label="Sort matches">
@@ -89,9 +95,13 @@
       <div class="row"><h2 id="editorTitle">Create a match</h2>
         <button type="button" class="icon" id="close" aria-label="Close"><i data-icon="X"></i></button>
       </div>
-      <p>Use a pitch you’ve already arranged in Fès. This demo only saves your match on this device.</p>
+      <p>Choose a pitch you’ve arranged in Morocco. You can type any city or town. This demo saves the game on this device.</p>
       <label>Pitch name<input name="venue" placeholder="e.g. Atlas Arena" maxlength="45" required pattern=".*\S.*"></label>
-      <label>Neighborhood<input name="area" placeholder="e.g. Agdal" maxlength="35" required pattern=".*\S.*"></label>
+      <div class="pair locationFields">
+        <label>City or town<input name="city" list="cities" placeholder="e.g. Rabat" maxlength="50" required pattern=".*\S.*" autocomplete="off" dir="auto"></label>
+        <label>Neighborhood<input name="area" placeholder="e.g. Agdal" maxlength="35" required pattern=".*\S.*" dir="auto"></label>
+      </div>
+      <datalist id="cities"></datalist>
       <label>Kickoff<input name="kickoff" type="datetime-local" required></label>
       <div class="pair">
         <label>Format<select name="size"><option value="5">5v5</option><option value="6">6v6</option><option value="7">7v7</option></select></label>

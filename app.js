@@ -1,4 +1,4 @@
-// 1. Read the last session or create six sample games.
+// 1. Keep upcoming matches and fill in the demo games for Morocco.
 const $ = selector => document.querySelector(selector);
 const storageKey = 'matchup.demo.v1';
 let page = 'all';
@@ -10,10 +10,7 @@ try {
 } catch {
   canSave = false;
 }
-matches = matches.filter(match => match.kickoff > Date.now());
-if (!matches.some(match => !match.host)) {
-  matches.push(...sampleMatches(new Date()));
-}
+matches = loadMatches(matches, new Date());
 
 function save() {
   try {
@@ -36,7 +33,7 @@ function visible(match) {
   if (match.kickoff <= Date.now()) return false;
   if (page === 'mine' && !match.host && !match.joined) return false;
   if (page === 'saved' && !match.saved) return false;
-  if ($('#area').value && match.area !== $('#area').value) return false;
+  if (!inLocation(match, $('#city').value, $('#area').value)) return false;
   if ($('#skill').value && match.level !== $('#skill').value) return false;
   if ($('#format').value && match.size !== Number($('#format').value)) return false;
   const day = $('#day').value;
@@ -46,6 +43,7 @@ function visible(match) {
 
 // The demo uses an illustration of a pitch for each venue.
 function pitchNumber(match) {
+  if (Number.isInteger(match.photo) && match.photo >= 1 && match.photo <= 6) return match.photo;
   const venues = ['atlas', 'saiss', 'city', 'park', 'club', 'champs'];
   const index = venues.indexOf(match.id);
   return index >= 0 ? index + 1 : (match.venue.length % 6) + 1;
@@ -89,7 +87,7 @@ function createCard(match) {
     </div>`;
   card.querySelector('h3').textContent = match.venue;
   card.querySelector('.level').textContent = match.level;
-  card.querySelector('.place span').textContent = match.area + ', Fès';
+  card.querySelector('.place span').textContent = match.city + ' · ' + match.area;
   const bookmark = card.querySelector('.bookmark');
   bookmark.setAttribute('aria-label', 'Save ' + match.venue);
   bookmark.onclick = () => {
@@ -117,12 +115,34 @@ function createCard(match) {
   return card;
 }
 
+function sortedNames(names) {
+  return [...new Set(names)].sort((a, b) => a.localeCompare(b, 'fr'));
+}
+
+function fillSelect(select, label, names) {
+  const previous = select.value;
+  select.replaceChildren(new Option(label, ''));
+  for (const name of names) select.add(new Option(name, name));
+  if (names.includes(previous)) select.value = previous;
+}
+
 function updateAreas() {
-  const current = $('#area').value;
-  const names = [...new Set(matches.filter(m => m.kickoff > Date.now()).map(m => m.area))];
-  $('#area').replaceChildren(new Option('All of Fès', ''));
-  for (const name of names.sort()) $('#area').add(new Option(name, name));
-  if (names.includes(current)) $('#area').value = current;
+  const city = $('#city').value;
+  const localGames = matches.filter(game => game.city === city && game.kickoff > Date.now());
+  const areas = sortedNames(localGames.map(game => game.area));
+  fillSelect($('#area'), 'All neighborhoods', areas);
+  $('#localFilter').hidden = areas.length < 2;
+  if (areas.length < 2) $('#area').value = '';
+  // Keep the headline readable even for long town names.
+  $('#destination').textContent = city && city.length <= 12 ? city + '.' : 'Morocco.';
+}
+
+function updateLocations() {
+  const activeCities = sortedNames(matches.filter(m => m.kickoff > Date.now()).map(m => m.city));
+  fillSelect($('#city'), 'All Morocco', activeCities);
+  const suggestions = sortedNames([...citySuggestions, ...activeCities]);
+  $('#cities').replaceChildren(...suggestions.map(city => new Option(city, city)));
+  updateAreas();
 }
 
 function sortGames(a, b) {
@@ -138,7 +158,7 @@ function render() {
     button.setAttribute('aria-pressed', String(button.dataset.page === page));
   });
   const results = matches.filter(visible).sort(sortGames);
-  const filtered = $('#area').value || $('#day').value || $('#format').value || $('#skill').value;
+  const filtered = $('#city').value || $('#area').value || $('#day').value || $('#format').value || $('#skill').value;
   $('#total').textContent = results.length;
   $('#clear').hidden = !filtered;
   $('#cards').replaceChildren(...results.map(createCard));
@@ -155,7 +175,7 @@ function render() {
 let timer;
 function update(message) {
   save();
-  updateAreas();
+  updateLocations();
   render();
   $('#feedback').textContent = message;
   clearTimeout(timer);
@@ -165,6 +185,8 @@ function update(message) {
 function showPage(name) {
   page = name;
   $('#search').reset();
+  $('#area').value = '';
+  updateAreas();
   $('.hero').hidden = name !== 'all';
   render();
 }
@@ -174,6 +196,11 @@ document.querySelectorAll('[data-page]').forEach(button => {
   button.onclick = () => showPage(button.dataset.page);
 });
 for (const id of ['#day', '#format', '#area', '#skill', '#order']) $(id).onchange = render;
+$('#city').onchange = () => {
+  $('#area').value = '';
+  updateAreas();
+  render();
+};
 $('#clear').onclick = () => showPage(page);
 $('#search').onsubmit = event => {
   event.preventDefault();
@@ -194,6 +221,9 @@ const form = $('#newMatch');
 const fields = form.elements;
 $('#create').onclick = () => {
   form.reset();
+  fields.city.value = $('#city').value;
+  fields.area.value = $('#area').value;
+  fields.city.setCustomValidity('');
   fields.players.max = 10;
   fields.kickoff.setCustomValidity('');
   $('#editor').showModal();
@@ -201,8 +231,15 @@ $('#create').onclick = () => {
 $('#close').onclick = () => $('#editor').close();
 fields.size.onchange = () => fields.players.max = 2 * fields.size.value;
 fields.kickoff.oninput = () => fields.kickoff.setCustomValidity('');
+fields.city.oninput = () => fields.city.setCustomValidity('');
 form.onsubmit = event => {
   event.preventDefault();
+  const city = cityName(fields.city.value, matches.map(game => game.city));
+  if (!/\p{L}/u.test(city)) {
+    fields.city.setCustomValidity('Enter a city or town name.');
+    fields.city.reportValidity();
+    return;
+  }
   const kickoff = new Date(fields.kickoff.value).getTime();
   if (kickoff <= Date.now()) {
     fields.kickoff.setCustomValidity('Choose a future time.');
@@ -210,7 +247,7 @@ form.onsubmit = event => {
     return;
   }
   matches.push({
-    id: 'local-' + Date.now(), host: true, kickoff,
+    id: 'local-' + Date.now(), host: true, kickoff, city,
     venue: fields.venue.value.trim(), area: fields.area.value.trim(),
     price: Number(fields.price.value), size: Number(fields.size.value),
     players: Number(fields.players.value), level: fields.level.value
@@ -222,7 +259,10 @@ form.onsubmit = event => {
 };
 
 save();
-updateAreas();
+updateLocations();
 render();
-window.addEventListener('focus', render);
+window.addEventListener('focus', () => {
+  updateLocations();
+  render();
+});
 

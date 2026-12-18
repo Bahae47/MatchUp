@@ -89,14 +89,15 @@ nav i[data-icon],nav svg { width: 19px; height: 19px; }
 .filters .primary svg, .filters .primary i { width: 20px; height: 20px; }
 
 /* Results and sorting */
-.toolbar { margin: 37px 0 22px; gap: 16px; scroll-margin-top: 24px; }
+.toolbar { margin: 37px 0 22px; gap: 16px; scroll-margin-top: 24px; flex-wrap: wrap; }
 h2 { font-size: clamp(25px,2vw,31px); line-height: 1.2; letter-spacing: -.04em; font-weight: 750; }
 #sectionTitle:focus { outline: 0; }
 .heading { gap: 12px; }
 #total { background: #def2e7; color: #006d46; font-size: 15px; font-weight: 700; padding: 4px 10px; border-radius: 20px; }
-.tools { gap: 14px; }
+.tools { gap: 14px; flex-wrap: wrap; }
 .sort, .views { background: white; border-radius: 10px; border: 1px solid var(--line); height: 42px; }
 .sort { position: relative; width: 162px; }
+.sort.neighborhoods { width: 205px; }
 .sort i:first-child { position: absolute; top: 11px; left: 13px; color: var(--muted); }
 .sort i:last-child { right: 10px; }
 .sort select { font-size: 14px; padding: 0 28px 0 39px; font-weight: 600; }
@@ -235,7 +236,7 @@ dialog input, dialog select {
   nav i[data-icon] { display: block; }
   nav i[data-icon],nav svg { width: 16px; height: 16px; }
   .hero { min-height: 265px; padding: 27px 0 58px; background-position: 68% 80%; }
-  .hero h1 { font-size: clamp(38px,8vw,51px); }
+  .hero h1 { font-size: clamp(30px,8vw,51px); }
   .hero p { margin-top: 12px; font-size: 14px; width: 57%; max-width: 275px; line-height: 1.4; }
   .filters { grid-template-columns: 1fr 1fr; padding: 12px; margin-top: -28px; gap: 8px 0; border-radius: 14px; }
   .filters label:nth-child(2) { border: none; }
@@ -252,6 +253,7 @@ dialog input, dialog select {
   .views { margin-left: auto; }
   #clear { order: 1; font-size: 12px; }
   .sort { width: 148px; }
+  .sort.neighborhoods { flex: 1 0 100%; }
   .sort select { padding-left: 31px; font-size: 13px; }
   .sort i:first-child { left: 8px; }
   #cards { grid-template-columns: minmax(0,1fr); }
@@ -277,7 +279,8 @@ dialog input, dialog select {
   .tools { flex-wrap: wrap; }
   .pair { gap: 10px; }
   .hero { background-position: 63% 80%; }
-  .hero h1 { font-size: 35px; }
+  .hero h1 { font-size: 8.1vw; }
+  .locationFields { grid-template-columns: 1fr; }
   dialog { padding: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {

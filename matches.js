@@ -1,3 +1,28 @@
+// Suggestions help people type the same city consistently. Other towns are welcome.
+const citySuggestions = [
+  'Agadir', 'Al Hoceïma', 'Asilah', 'Azrou', 'Béni Mellal', 'Berkane',
+  'Berrechid', 'Casablanca', 'Chefchaouen', 'El Jadida', 'Errachidia',
+  'Essaouira', 'Fès', 'Ifrane', 'Kénitra', 'Khémisset', 'Khouribga',
+  'Larache', 'Marrakech', 'Meknès', 'Mohammedia', 'Nador', 'Ouarzazate',
+  'Oujda', 'Rabat', 'Safi', 'Salé', 'Settat', 'Tangier', 'Taroudant',
+  'Taza', 'Témara', 'Tétouan', 'Tiznit'
+];
+
+function cityKey(name) {
+  const key = name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ');
+  if (key === 'tanger') return 'tangier';
+  if (key === 'fez') return 'fes';
+  if (key === 'casa') return 'casablanca';
+  if (key === 'marrakesh') return 'marrakech';
+  return key;
+}
+
+function cityName(input, existingCities = []) {
+  const cleaned = input.trim().replace(/\s+/g, ' ');
+  const key = cityKey(cleaned);
+  return [...citySuggestions, ...existingCities].find(name => cityKey(name) === key) || cleaned;
+}
+
 // Each object describes one fictional game. "size" is the number per team.
 function sampleMatches(now) {
   // Start with tomorrow if it is already too late for tonight's first game.
@@ -9,7 +34,7 @@ function sampleMatches(now) {
     return date.getTime();
   }
 
-  return [
+  const fesGames = [
     { id: "atlas", venue: "Atlas Arena", area: "Agdal", kickoff: kickoff(0, 18, 30),
       size: 5, players: 8, price: 30, level: "Intermediate" },
     { id: "saiss", venue: "Saïss Football Club", area: "Route d’Imouzzer", kickoff: kickoff(0, 20),
@@ -22,7 +47,48 @@ function sampleMatches(now) {
       size: 5, players: 6, price: 35, level: "Advanced" },
     { id: "champs", venue: "Champions Arena", area: "Zouagha", kickoff: kickoff(2, 20),
       size: 6, players: 10, price: 25, level: "Intermediate" }
+  ].map(match => ({ ...match, city: 'Fès' }));
+
+  const otherGames = [
+    { id: 'casa', city: 'Casablanca', venue: 'Ocean Five', area: 'Aïn Diab', kickoff: kickoff(0, 19),
+      size: 6, players: 8, price: 40, level: 'All levels', photo: 2 },
+    { id: 'rabat', city: 'Rabat', venue: 'Capitale Foot', area: 'Agdal', kickoff: kickoff(0, 19, 30),
+      size: 5, players: 9, price: 35, level: 'Beginner', photo: 3 },
+    { id: 'marrakech', city: 'Marrakech', venue: 'Palmeraie Arena', area: 'Guéliz', kickoff: kickoff(0, 20, 30),
+      size: 7, players: 11, price: 30, level: 'Intermediate', photo: 4 },
+    { id: 'tangier', city: 'Tangier', venue: 'Strait Football Club', area: 'Malabata', kickoff: kickoff(0, 21),
+      size: 5, players: 7, price: 30, level: 'Advanced', photo: 5 },
+    { id: 'agadir', city: 'Agadir', venue: 'Souss Park', area: 'Talborjt', kickoff: kickoff(1, 10),
+      size: 6, players: 10, price: 25, level: 'All levels', photo: 1 },
+    { id: 'meknes', city: 'Meknès', venue: 'Ismailia Sport', area: 'Hamria', kickoff: kickoff(1, 15),
+      size: 5, players: 6, price: 25, level: 'Beginner', photo: 4 },
+    { id: 'oujda', city: 'Oujda', venue: 'Oriental Five', area: 'Al Qods', kickoff: kickoff(1, 17),
+      size: 5, players: 8, price: 25, level: 'Intermediate', photo: 6 },
+    { id: 'kenitra', city: 'Kénitra', venue: 'Sebou Park', area: 'Maâmora', kickoff: kickoff(1, 18),
+      size: 7, players: 12, price: 30, level: 'All levels', photo: 3 },
+    { id: 'tetouan', city: 'Tétouan', venue: 'Rif Arena', area: 'Wilaya', kickoff: kickoff(1, 20),
+      size: 6, players: 9, price: 30, level: 'Advanced', photo: 2 },
+    { id: 'casa-south', city: 'Casablanca', venue: 'Casa Football Park', area: 'Maârif', kickoff: kickoff(2, 11),
+      size: 5, players: 7, price: 35, level: 'Intermediate', photo: 6 },
+    { id: 'rabat-west', city: 'Rabat', venue: 'Atlantic Arena', area: 'Hay Riad', kickoff: kickoff(2, 16),
+      size: 6, players: 10, price: 35, level: 'All levels', photo: 1 },
+    { id: 'safi', city: 'Safi', venue: 'Coastal Five', area: 'Ville Nouvelle', kickoff: kickoff(2, 18),
+      size: 5, players: 8, price: 25, level: 'Beginner', photo: 5 }
   ];
+  return [...fesGames, ...otherGames];
+}
+
+function loadMatches(stored, now) {
+  // Games saved before the Morocco update were all in Fès.
+  const available = stored.filter(game => game.kickoff > now.getTime())
+    .map(game => ({ ...game, city: game.city || 'Fès' }));
+  const ids = new Set(available.map(game => game.id));
+  const missing = sampleMatches(now).filter(game => !ids.has(game.id));
+  return [...available, ...missing];
+}
+
+function inLocation(game, city, area) {
+  return (!city || game.city === city) && (!area || game.area === area);
 }
 
 function spotsLeft(match) {
@@ -45,5 +111,5 @@ function leaveMatch(match) {
 
 // Let Node.js load these same functions for tests.
 if (typeof module !== "undefined") {
-  module.exports = { sampleMatches, spotsLeft, joinMatch, leaveMatch };
+  module.exports = { sampleMatches, loadMatches, cityName, inLocation, spotsLeft, joinMatch, leaveMatch };
 }
