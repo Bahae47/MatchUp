@@ -2,7 +2,9 @@
 
 Find a football match anywhere in Morocco. Browse the country, choose a city, then narrow the results by neighborhood when multiple neighborhoods have games. The organizer arranges the pitch independently and lists the time, location, cost per player and number of people already coming.
 
-![A pickup game at sunset in Fès](assets/football.webp)
+![Bachira, Isagi, Nagi and Rin playing football in the snow in Santa hats](assets/christmas.webp)
+
+The seasonal banner is AI-generated Blue Lock fan art for this unofficial Christmas edition.
 
 ## Try the demo
 

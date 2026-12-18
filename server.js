@@ -6,7 +6,7 @@ const types = {
   '/index.html': 'text/html', '/styles.css': 'text/css',
   '/matches.js': 'text/javascript', '/app.js': 'text/javascript',
   '/assets/icons.js': 'text/javascript', '/assets/mark.png': 'image/png',
-  '/assets/football.webp': 'image/webp'
+  '/assets/football.webp': 'image/webp', '/assets/christmas.webp': 'image/webp'
 };
 for (let n = 1; n <= 6; n++) types['/assets/pitch-' + n + '.webp'] = 'image/webp';
 
