@@ -1,0 +1,51 @@
+# MatchUp
+
+Find a player for a football game in Fès. The organizer books a pitch independently and lists the time, place, cost per player and number of people already coming.
+
+![Illustration of a football pitch at sunset in Fès](assets/fes.jpg)
+
+## Try the demo
+
+Open **index.html** in a browser. No installation is required. The fixtures and venues are fictional. Times use the device's local clock.
+
+1. Find Atlas Arena. Eight players have signed up for 5v5.
+2. Click **Join match**. You should now see nine players and one open spot.
+3. Select **My matches**, then **Leave match**. Return to **Find matches** and check the original count.
+4. Bookmark a game and open **Saved**. Creating a match works too. Count yourself in the starting group.
+
+Changes are stored in this browser when it allows local storage. Switching browsers, moving the file or using a different address can give you a fresh demo. No messages, reservations or payments are sent.
+
+## Learn one rule
+
+Open **matches.js** and find `spotsLeft`. A function is a named piece of code that performs a job. Here its input is one game and its result is the number of free spots.
+
+```js
+function spotsLeft(match) {
+  return match.size * 2 - match.players;
+}
+```
+
+For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 current players to get 2. Try predicting the answer for 6v6 with 9 players, then look at Saïss Football Club.
+
+## Where to edit
+
+| File | Purpose |
+| --- | --- |
+| index.html | Page, navigation and form |
+| styles.css | Layout, colors and phone sizes |
+| matches.js | Sample data and joining rules |
+| app.js | Buttons, cards, filtering and local storage |
+| tests/matches.test.js | Automated checks of the joining rules |
+| database/schema.sql | Proposed PostgreSQL tables for later |
+
+For your first edit, change “Find your” in the h1 in index.html to “Choose your”. Save the file and refresh your browser.
+
+## Development
+
+With Node.js 22 or newer, run `node --test` from the project folder to check the rules. An optional local preview uses `node server.js` and http://127.0.0.1:4317. Stop it with Ctrl+C.
+
+## Next step
+
+Two people on different computers currently see separate copies. A Spring Boot server and PostgreSQL database will let them share games. A player will send a request and the organizer will accept it if space remains. The current demo adds you immediately. The planned database has players, matches, join requests and bookmarks. It is not connected yet.
+
+Icons from [Lucide](https://lucide.dev/). See [license](assets/lucide-LICENSE.txt).
