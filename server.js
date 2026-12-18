@@ -1,12 +1,14 @@
-// Optional local preview. Only serve the six public front-end files.
+// Optional local preview. Only serve public front-end files.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const types = {
   '/index.html': 'text/html', '/styles.css': 'text/css',
   '/matches.js': 'text/javascript', '/app.js': 'text/javascript',
-  '/assets/icons.js': 'text/javascript', '/assets/fes.jpg': 'image/jpeg'
+  '/assets/icons.js': 'text/javascript', '/assets/mark.png': 'image/png',
+  '/assets/football.webp': 'image/webp'
 };
+for (let n = 1; n <= 6; n++) types['/assets/pitch-' + n + '.webp'] = 'image/webp';
 
 http.createServer((request, response) => {
   const file = request.url === '/' ? '/index.html' : request.url;

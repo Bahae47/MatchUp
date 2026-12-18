@@ -36,10 +36,19 @@ function visible(match) {
   if (match.kickoff <= Date.now()) return false;
   if (page === 'mine' && !match.host && !match.joined) return false;
   if (page === 'saved' && !match.saved) return false;
+  if ($('#area').value && match.area !== $('#area').value) return false;
+  if ($('#skill').value && match.level !== $('#skill').value) return false;
   if ($('#format').value && match.size !== Number($('#format').value)) return false;
   const day = $('#day').value;
   if (day === 'week') return daysUntil(match.kickoff) < 7;
   return day === '' || daysUntil(match.kickoff) === Number(day);
+}
+
+// The demo uses an illustration of a pitch for each venue.
+function pitchNumber(match) {
+  const venues = ['atlas', 'saiss', 'city', 'park', 'club', 'champs'];
+  const index = venues.indexOf(match.id);
+  return index >= 0 ? index + 1 : (match.venue.length % 6) + 1;
 }
 
 // 2. Build a card. User-entered names go into textContent, so they stay plain text.
@@ -53,25 +62,31 @@ function createCard(match) {
   const label = match.host ? 'Cancel match' : match.joined ? 'Leave match' : free ? 'Join match' : 'Full';
   const active = match.host || match.joined;
   card.innerHTML = `
-    <div class="row">
+    <div class="photo pitch-${pitchNumber(match)}">
       <div class="time"><i data-icon="Clock3"></i>${day} · ${time}</div>
       <button class="icon bookmark" aria-pressed="${!!match.saved}"><i data-icon="Bookmark"></i></button>
     </div>
-    <h3></h3>
-    <div class="place"><i data-icon="MapPin"></i><span></span></div>
-    <div class="meta">
-      <span><i data-icon="Users"></i>${match.size}v${match.size}</span>
-      <span><i data-icon="ChartNoAxesColumn"></i><span class="level"></span></span>
-      <strong>${match.price ? match.price + ' MAD' : 'Free'}</strong>
+    <div class="info">
+      <div class="row title">
+        <h3></h3>
+        <strong class="price">${match.price ? Number(match.price) + ' MAD' : 'Free'}</strong>
+      </div>
+      <div class="place"><i data-icon="MapPin"></i><span></span></div>
+      <div class="meta">
+        <span><i data-icon="Users"></i>${Number(match.size)}v${Number(match.size)}</span>
+        <span><i data-icon="ChartNoAxesColumn"></i><span class="level"></span></span>
+      </div>
     </div>
-    <div class="row count">
-      <span><b>${match.players}</b> / ${match.size * 2} players</span>
-      <span class="spots">${free === 0 ? 'Full' : free === 1 ? '1 spot left' : free + ' spots left'}</span>
-    </div>
-    <div class="meter" aria-hidden="true">${'<span></span>'.repeat(match.players)}${'<i></i>'.repeat(free)}</div>
-    <button class="action ${active ? 'active' : ''}" ${!active && !free ? 'disabled' : ''}>
-      ${label} ${active || !free ? '' : '<i data-icon="ArrowRight"></i>'}
-    </button>`;
+    <div class="booking">
+      <div class="row count">
+        <span><b>${Number(match.players)}/${match.size * 2}</b> players</span>
+        <span class="spots ${free === 1 ? 'last' : ''}">${free === 0 ? 'Full' : free === 1 ? '1 spot left' : free + ' spots left'}</span>
+      </div>
+      <div class="meter" aria-hidden="true">${'<span></span>'.repeat(match.players)}${'<i></i>'.repeat(free)}</div>
+      <button class="action ${active ? 'active' : ''}" ${!active && !free ? 'disabled' : ''}>
+        ${label} ${active || !free ? '' : '<i data-icon="ArrowRight"></i>'}
+      </button>
+    </div>`;
   card.querySelector('h3').textContent = match.venue;
   card.querySelector('.level').textContent = match.level;
   card.querySelector('.place span').textContent = match.area + ', Fès';
@@ -102,15 +117,32 @@ function createCard(match) {
   return card;
 }
 
+function updateAreas() {
+  const current = $('#area').value;
+  const names = [...new Set(matches.filter(m => m.kickoff > Date.now()).map(m => m.area))];
+  $('#area').replaceChildren(new Option('All of Fès', ''));
+  for (const name of names.sort()) $('#area').add(new Option(name, name));
+  if (names.includes(current)) $('#area').value = current;
+}
+
+function sortGames(a, b) {
+  const mode = $('#order').value;
+  if (mode === 'price' && a.price !== b.price) return a.price - b.price;
+  if (mode === 'spots' && spotsLeft(a) !== spotsLeft(b)) return spotsLeft(b) - spotsLeft(a);
+  return a.kickoff - b.kickoff;
+}
+
 function render() {
   $('#sectionTitle').textContent = {all: 'Upcoming matches', mine: 'My matches', saved: 'Saved matches'}[page];
   document.querySelectorAll('[data-page]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.page === page));
   });
-  const results = matches.filter(visible).sort((a, b) => a.kickoff - b.kickoff);
+  const results = matches.filter(visible).sort(sortGames);
+  const filtered = $('#area').value || $('#day').value || $('#format').value || $('#skill').value;
+  $('#total').textContent = results.length;
+  $('#clear').hidden = !filtered;
   $('#cards').replaceChildren(...results.map(createCard));
   if (!results.length) {
-    const filtered = $('#day').value || $('#format').value;
     const hint = filtered ? 'No matches fit these filters.' :
       page === 'mine' ? 'Join or create a match to see it here.' :
       page === 'saved' ? 'Use the bookmark on a match to save it here.' : 'No upcoming matches.';
@@ -123,6 +155,7 @@ function render() {
 let timer;
 function update(message) {
   save();
+  updateAreas();
   render();
   $('#feedback').textContent = message;
   clearTimeout(timer);
@@ -131,8 +164,8 @@ function update(message) {
 
 function showPage(name) {
   page = name;
-  $('#day').value = '';
-  $('#format').value = '';
+  $('#search').reset();
+  $('.hero').hidden = name !== 'all';
   render();
 }
 
@@ -140,8 +173,22 @@ function showPage(name) {
 document.querySelectorAll('[data-page]').forEach(button => {
   button.onclick = () => showPage(button.dataset.page);
 });
-$('#day').onchange = render;
-$('#format').onchange = render;
+for (const id of ['#day', '#format', '#area', '#skill', '#order']) $(id).onchange = render;
+$('#clear').onclick = () => showPage(page);
+$('#search').onsubmit = event => {
+  event.preventDefault();
+  render();
+  $('#sectionTitle').focus({preventScroll: true});
+  $('#results').scrollIntoView({block: 'start'});
+};
+
+function setView(mode) {
+  $('#cards').classList.toggle('list', mode === 'list');
+  $('#grid').setAttribute('aria-pressed', String(mode === 'grid'));
+  $('#list').setAttribute('aria-pressed', String(mode === 'list'));
+}
+$('#list').onclick = () => setView('list');
+$('#grid').onclick = () => setView('grid');
 
 const form = $('#newMatch');
 const fields = form.elements;
@@ -171,9 +218,11 @@ form.onsubmit = event => {
   $('#editor').close();
   showPage('mine');
   update('Match created on this device');
+  $('#results').scrollIntoView({block: 'start'});
 };
 
 save();
+updateAreas();
 render();
 window.addEventListener('focus', render);
 

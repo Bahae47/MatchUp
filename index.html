@@ -12,25 +12,30 @@
 <body>
   <header>
     <div class="wrap bar">
-      <div class="brand"><span class="logo"></span>Match<span>Up</span></div>
+      <div class="brand"><span class="logo" aria-hidden="true"></span>Match<span>Up</span></div>
       <nav aria-label="Matches">
-        <button data-page="all" aria-pressed="true">Find matches</button>
-        <button data-page="mine" aria-pressed="false">My matches</button>
-        <button data-page="saved" aria-pressed="false">Saved</button>
+        <button data-page="all" aria-pressed="true"><i data-icon="Compass"></i>Find matches</button>
+        <button data-page="mine" aria-pressed="false"><i data-icon="CalendarCheck"></i>My matches</button>
+        <button data-page="saved" aria-pressed="false"><i data-icon="Bookmark"></i>Saved</button>
       </nav>
       <button id="create" class="primary"><i data-icon="Plus"></i>Create match</button>
     </div>
   </header>
-  <main class="wrap">
+  <main>
     <section class="hero">
-      <div class="location"><i data-icon="MapPin"></i> Fès, Morocco</div>
-      <h1>Find your<br><em>next match.</em></h1>
-      <p>Pick a game. Grab a spot. Get on the pitch.</p>
+      <div class="wrap">
+        <h1>Find your next<br>match in <em>Fès.</em></h1>
+        <p>Join a local football game or find players for your team.</p>
+      </div>
     </section>
-    <div class="toolbar">
-      <h2 id="sectionTitle">Upcoming matches</h2>
-      <div class="filters">
-        <label><i data-icon="CalendarDays"></i>
+    <div class="wrap">
+      <form class="filters" id="search" role="search" aria-label="Find a football match">
+        <label><i data-icon="MapPin"></i><span>Location</span>
+          <select id="area" aria-label="Filter by neighborhood">
+            <option value="">All of Fès</option>
+          </select><i data-icon="ChevronDown"></i>
+        </label>
+        <label><i data-icon="CalendarDays"></i><span>Date</span>
           <select id="day" aria-label="Filter by day">
             <option value="">Any day</option>
             <option value="0">Today</option>
@@ -38,17 +43,46 @@
             <option value="week">Next 7 days</option>
           </select><i data-icon="ChevronDown"></i>
         </label>
-        <label><i data-icon="Users"></i>
+        <label><i data-icon="Users"></i><span>Format</span>
           <select id="format" aria-label="Filter by team size">
             <option value="">All formats</option>
             <option value="5">5v5</option><option value="6">6v6</option><option value="7">7v7</option>
           </select><i data-icon="ChevronDown"></i>
         </label>
+        <label><i data-icon="ChartNoAxesColumn"></i><span>Skill level</span>
+          <select id="skill" aria-label="Filter by skill level">
+            <option value="">Any level</option>
+            <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+            <option value="All levels">Open to all</option>
+          </select><i data-icon="ChevronDown"></i>
+        </label>
+        <button class="primary"><i data-icon="Search"></i>Find matches</button>
+      </form>
+      <div class="toolbar" id="results">
+        <div class="heading">
+          <h2 id="sectionTitle" tabindex="-1">Upcoming matches</h2>
+          <span id="total" aria-live="polite"></span>
+        </div>
+        <div class="tools">
+          <button id="clear" hidden>Clear filters</button>
+          <label class="sort">
+            <i data-icon="ArrowUpDown"></i>
+            <select id="order" aria-label="Sort matches">
+              <option value="time">Earliest first</option>
+              <option value="price">Lowest price</option>
+              <option value="spots">Most spots</option>
+            </select><i data-icon="ChevronDown"></i>
+          </label>
+          <div class="views" role="group" aria-label="Layout">
+            <button aria-label="Grid view" aria-pressed="true" id="grid"><i data-icon="LayoutGrid"></i></button>
+            <button aria-label="List view" aria-pressed="false" id="list"><i data-icon="List"></i></button>
+          </div>
+        </div>
       </div>
+      <div id="cards"></div>
+      <p id="feedback" role="status"></p>
+      <footer>Local demo · Fictional matches and pitch images · Changes stay in this browser</footer>
     </div>
-    <div id="cards"></div>
-    <p id="feedback" role="status"></p>
-    <footer>Local demo · Sample games in Fès · Changes stay in this browser</footer>
   </main>
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="newMatch">

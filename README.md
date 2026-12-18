@@ -2,7 +2,7 @@
 
 Find a player for a football game in Fès. The organizer books a pitch independently and lists the time, place, cost per player and number of people already coming.
 
-![Illustration of a football pitch at sunset in Fès](assets/fes.jpg)
+![A pickup game at sunset in Fès](assets/football.webp)
 
 ## Try the demo
 
@@ -12,6 +12,9 @@ Open **index.html** in a browser. No installation is required. The fixtures and 
 2. Click **Join match**. You should now see nine players and one open spot.
 3. Select **My matches**, then **Leave match**. Return to **Find matches** and check the original count.
 4. Bookmark a game and open **Saved**. Creating a match works too. Count yourself in the starting group.
+5. Try the neighborhood, day, format and level filters. Switch to list view to compare prices or see the games with the most open spots first.
+
+The football and pitch images were generated for this prototype. They do not document actual venues.
 
 Changes are stored in this browser when it allows local storage. Switching browsers, moving the file or using a different address can give you a fresh demo. No messages, reservations or payments are sent.
 
