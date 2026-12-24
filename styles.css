@@ -49,6 +49,21 @@ nav [aria-pressed=true]::after {
   height: 3px; border-radius: 3px 3px 0 0; background: var(--green);
 }
 nav i[data-icon],nav svg { width: 19px; height: 19px; }
+.actions { display: flex; align-items: center; gap: clamp(10px, 1.4vw, 20px); }
+#account { color: var(--pine); min-height: 40px; }
+#account:hover, #authSwitch:hover { text-decoration: underline; }
+#account.player { border-radius: 50%; width: 40px; background: #def3e9; font-weight: 750; }
+#account.player:hover { background: var(--lime); text-decoration: none; }
+#auth { width: min(410px,94%); box-shadow: 0 16px 60px #001b1550; }
+#auth h2 { margin: 18px 0 8px; overflow-wrap: anywhere; }
+#authInfo { margin-bottom: 20px; }
+#auth .primary { width: 100%; }
+#auth input { font-size: 16px; }
+#passwordHint, .switch { font-size: 13px; font-weight: 400; color: var(--muted); }
+.switch { text-align: center; }
+#authSwitch, #localLink { color: var(--green); font-size: 14px; font-weight: 650; }
+.error { color: #ad3222; }
+.error:empty { display: none; }
 
 /* Reuse the snowy sky behind the heading. The four players stay together on the right. */
 .hero {
@@ -231,6 +246,10 @@ dialog input, dialog select {
   .hero { padding: 12px 0 48px; }
   .hero p { max-width: 335px; }
 }
+@media (max-width: 890px) {
+  .bar { flex-wrap: wrap; padding-top: 12px; gap: 7px; }
+  nav { order: 3; height: 44px; width: 100%; justify-content: space-around; gap: 6px; }
+}
 @media (max-width: 800px) {
   nav i[data-icon] { display: none; }
   .list article { grid-template-columns: 34% 1fr; }
@@ -257,9 +276,7 @@ dialog input, dialog select {
   .hero p { margin: 10px auto 0; font-size: 14px; max-width: 90%; line-height: 1.4; }
 }
 @media (max-width: 680px) {
-  .bar { flex-wrap: wrap; padding-top: 12px; gap: 7px; }
   #create { height: 39px; font-size: 14px; }
-  nav { order: 3; height: 44px; width: 100%; justify-content: space-around; gap: 6px; }
   nav i[data-icon] { display: block; }
   nav i[data-icon],nav svg { width: 16px; height: 16px; }
   .filters { grid-template-columns: 1fr 1fr; padding: 12px; margin-top: -28px; gap: 8px 0; border-radius: 14px; }
@@ -297,6 +314,12 @@ dialog input, dialog select {
   .price { font-size: 16px; }
 }
 @media (max-width: 410px) {
+  .brand { font-size: 22px; }
+  .brand .logo { width: 29px; margin-right: 4px; }
+  #create { padding-inline: 9px; font-size: 13px; gap: 4px; }
+  #account { font-size: 14px; }
+  #account.player { width: 34px; min-height: 34px; }
+  #create i { display: none; }
   nav i[data-icon],.filters label > i:first-child { display: none; }
   .filters label > span { left: 9px; }
   .filters select { padding-left: 9px; }

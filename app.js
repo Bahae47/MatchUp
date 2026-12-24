@@ -4,15 +4,20 @@ const storageKey = 'matchup.demo.v1';
 let page = 'all';
 let matches = [];
 let canSave = true;
+const online = document.documentElement.hasAttribute('data-accounts');
+let user = null;
 
-try {
-  matches = JSON.parse(localStorage.getItem(storageKey)) || [];
-} catch {
-  canSave = false;
+if (!online) {
+  try {
+    matches = JSON.parse(localStorage.getItem(storageKey)) || [];
+  } catch {
+    canSave = false;
+  }
+  matches = loadMatches(matches, new Date());
 }
-matches = loadMatches(matches, new Date());
 
 function save() {
+  if (online) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(matches));
   } catch {
@@ -91,16 +96,21 @@ function createCard(match) {
   const bookmark = card.querySelector('.bookmark');
   bookmark.setAttribute('aria-label', 'Save ' + match.venue);
   bookmark.onclick = () => {
+    if (online) return requirePlayer(() => changeMatch(match.saved ? 'unsave' : 'save', match,
+      match.saved ? 'Removed from saved' : 'Match saved'));
     match.saved = !match.saved;
     update(match.saved ? 'Match saved' : 'Removed from saved');
   };
   card.querySelector('.action').onclick = () => {
     if (match.kickoff <= Date.now()) return render();
+    if (online && !match.host) return requirePlayer(() => changeMatch(match.joined ? 'leave' : 'join',
+      match, (match.joined ? 'You left ' : 'You joined ') + match.venue));
     if (match.host) {
       const dialog = $('#cancelDialog');
       dialog.returnValue = '';
       dialog.onclose = () => {
         if (dialog.returnValue !== 'delete') return;
+        if (online) return changeMatch('cancel', match, 'Match cancelled');
         matches = matches.filter(game => game !== match);
         update('Match cancelled');
       };
@@ -177,6 +187,10 @@ function update(message) {
   save();
   updateLocations();
   render();
+  notify(message);
+}
+
+function notify(message) {
   $('#feedback').textContent = message;
   clearTimeout(timer);
   timer = setTimeout(() => $('#feedback').textContent = '', 2600);
@@ -193,7 +207,7 @@ function showPage(name) {
 
 // 3. Connect the buttons and form to the actions above.
 document.querySelectorAll('[data-page]').forEach(button => {
-  button.onclick = () => showPage(button.dataset.page);
+  button.onclick = () => button.dataset.page === 'all' ? showPage('all') : requirePlayer(() => showPage(button.dataset.page));
 });
 for (const id of ['#day', '#format', '#area', '#skill', '#order']) $(id).onchange = render;
 $('#city').onchange = () => {
@@ -219,15 +233,16 @@ $('#grid').onclick = () => setView('grid');
 
 const form = $('#newMatch');
 const fields = form.elements;
-$('#create').onclick = () => {
+$('#create').onclick = () => requirePlayer(() => {
   form.reset();
+  $('#editorError').textContent = '';
   fields.city.value = $('#city').value;
   fields.area.value = $('#area').value;
   fields.city.setCustomValidity('');
   fields.players.max = 10;
   fields.kickoff.setCustomValidity('');
   $('#editor').showModal();
-};
+});
 $('#close').onclick = () => $('#editor').close();
 fields.size.onchange = () => fields.players.max = 2 * fields.size.value;
 fields.kickoff.oninput = () => fields.kickoff.setCustomValidity('');
@@ -246,23 +261,196 @@ form.onsubmit = event => {
     fields.kickoff.reportValidity();
     return;
   }
-  matches.push({
-    id: 'local-' + Date.now(), host: true, kickoff, city,
+  const game = {
+    kickoff, city,
     venue: fields.venue.value.trim(), area: fields.area.value.trim(),
     price: Number(fields.price.value), size: Number(fields.size.value),
     players: Number(fields.players.value), level: fields.level.value
-  });
+  };
+  if (online) return changeMatch('create', game, 'Match created');
+  matches.push({ ...game, id: 'local-' + Date.now(), host: true });
   $('#editor').close();
   showPage('mine');
   update('Match created on this device');
   $('#results').scrollIntoView({block: 'start'});
 };
 
-save();
-updateLocations();
-render();
-window.addEventListener('focus', () => {
+// 4. The server identifies the player from an HttpOnly cookie.
+const auth = $('#auth');
+const credentials = $('#credentials');
+let registering = false;
+let afterLogin = null;
+let busy = false;
+let revision = 0;
+
+async function api(action, data) {
+  let response;
+  try {
+    response = await fetch('/api/' + action, data ? {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    } : {});
+  } catch {
+    throw new Error('Cannot reach MatchUp. Start the server and try again.');
+  }
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Please try again.');
+  return result;
+}
+
+function applyState(state) {
+  const switched = user?.id !== state.user?.id;
+  user = state.user;
+  matches = state.matches;
+  const button = $('#account');
+  button.classList.toggle('player', !!user);
+  button.textContent = user ? user.name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase() : 'Log in';
+  button.title = user ? user.name + ' · My account' : 'Log in or create account';
+  button.setAttribute('aria-label', button.title);
+  if (switched) {
+    $('#editor').close();
+    $('#cancelDialog').returnValue = '';
+    $('#cancelDialog').close();
+    auth.close();
+    page = 'all';
+    $('.hero').hidden = false;
+  }
   updateLocations();
   render();
-});
+}
+
+async function refresh() {
+  if (busy) return;
+  const current = ++revision;
+  try {
+    const state = await api('state');
+    if (current === revision) applyState(state);
+  } catch (error) {
+    if (current === revision) notify(error.message);
+  }
+}
+
+function requirePlayer(action) {
+  if (!online || user) return action();
+  openAccount(action);
+}
+
+function setRegistration(mode) {
+  registering = mode;
+  $('#authError').textContent = '';
+  $('#nameField').hidden = !mode;
+  $('#playerName').required = mode;
+  $('#password').autocomplete = mode ? 'new-password' : 'current-password';
+  $('#passwordHint').hidden = !mode;
+  $('#authTitle').textContent = mode ? 'Create your account' : 'Log in to MatchUp';
+  $('#authInfo').textContent = mode ? 'Choose a player name and a unique test password. This account stays on this computer.' :
+    'Join games across Morocco and keep your favorite matches in one place.';
+  $('#authSubmit').textContent = mode ? 'Create account' : 'Log in';
+  $('#switchText').textContent = mode ? 'Already a player?' : 'New to MatchUp?';
+  $('#authSwitch').textContent = mode ? 'Log in' : 'Create account';
+}
+
+function openAccount(next = null) {
+  afterLogin = next;
+  credentials.reset();
+  credentials.hidden = !online || !!user;
+  $('#localLink').hidden = online;
+  $('#logout').hidden = !user;
+  if (!online) {
+    $('#authTitle').textContent = 'Open player accounts';
+    $('#authInfo').textContent = 'You’re in the offline demo. Double-click Start MatchUp.cmd in the project folder on Windows, or run node server.js. Then open the link below. Your offline games stay separate.';
+  } else if (user) {
+    $('#authTitle').textContent = user.name;
+    $('#authInfo').textContent = 'Logged in on this computer. Your matches and bookmarks will be here when you return.';
+  } else {
+    setRegistration(false);
+  }
+  auth.showModal();
+  if (!credentials.hidden) $('#email').focus();
+}
+
+$('#account').onclick = () => openAccount();
+$('#authClose').onclick = () => auth.close();
+auth.onclose = () => credentials.reset();
+auth.oncancel = event => { if (busy) event.preventDefault(); };
+$('#authSwitch').onclick = () => {
+  setRegistration(!registering);
+  $(registering ? '#playerName' : '#email').focus();
+};
+
+async function authenticate(action) {
+  if (busy) return;
+  busy = true;
+  revision++;
+  const controls = [$('#authSubmit'), $('#authSwitch'), $('#authClose'), $('#logout')];
+  controls.forEach(button => button.disabled = true);
+  $('#authError').textContent = '';
+  const logout = action === 'logout';
+  const next = logout ? null : afterLogin;
+  try {
+    await api(action, logout ? {} : {
+      name: $('#playerName').value, email: $('#email').value, password: $('#password').value
+    });
+    const state = await api('state');
+    if (!logout && !state.user) throw new Error('Allow cookies for MatchUp, then log in again.');
+    applyState(state);
+    auth.close();
+    if (logout) showPage('all');
+    notify(logout ? 'Logged out' : 'Welcome, ' + user.name + '!');
+  } catch (error) {
+    if (logout) $('#authInfo').textContent = error.message;
+    else $('#authError').textContent = error.message;
+    return;
+  } finally {
+    busy = false;
+    controls.forEach(button => button.disabled = false);
+  }
+  if (next) await next();
+}
+
+credentials.onsubmit = event => {
+  event.preventDefault();
+  return authenticate(registering ? 'register' : 'login');
+};
+$('#logout').onclick = () => authenticate('logout');
+
+async function changeMatch(action, game, message) {
+  if (busy || !user) return;
+  busy = true;
+  revision++;
+  const creating = action === 'create';
+  try {
+    const data = creating ? game : { id: game.id };
+    applyState(await api(action, { ...data, player: user.id }));
+    if (creating) {
+      $('#editor').close();
+      showPage('mine');
+      $('#results').scrollIntoView({ block: 'start' });
+    }
+    notify(message);
+  } catch (error) {
+    if (creating) $('#editorError').textContent = error.message;
+    notify(error.message);
+    busy = false;
+    await refresh();
+  } finally {
+    busy = false;
+  }
+}
+
+if (online) {
+  $('footer').textContent = 'Local accounts · Sample venues are fictional · No pitch reservations or payments';
+  $('#editorInfo').textContent = 'Choose a pitch you’ve arranged in Morocco. Other players on this server will see the match.';
+  $('#cancelDialog p').textContent = 'This will remove the match for everyone who joined or saved it.';
+  paintIcons();
+  refresh();
+  window.addEventListener('focus', refresh);
+} else {
+  save();
+  updateLocations();
+  render();
+  window.addEventListener('focus', () => {
+    updateLocations();
+    render();
+  });
+}
 

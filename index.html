@@ -18,7 +18,10 @@
         <button data-page="mine" aria-pressed="false"><i data-icon="CalendarCheck"></i>My matches</button>
         <button data-page="saved" aria-pressed="false"><i data-icon="Bookmark"></i>Saved</button>
       </nav>
-      <button id="create" class="primary"><i data-icon="Plus"></i>Create match</button>
+      <div class="actions">
+        <button id="account" aria-haspopup="dialog">Log in</button>
+        <button id="create" class="primary"><i data-icon="Plus"></i>Create match</button>
+      </div>
     </div>
   </header>
   <main>
@@ -90,12 +93,37 @@
       <footer>Local demo · Fictional matches and pitch images · Changes stay in this browser</footer>
     </div>
   </main>
+  <dialog id="auth" aria-labelledby="authTitle">
+    <div class="row">
+      <span class="logo" aria-hidden="true"></span>
+      <button type="button" class="icon" id="authClose" aria-label="Close account dialog"><i data-icon="X"></i></button>
+    </div>
+    <h2 id="authTitle">Log in to MatchUp</h2>
+    <p id="authInfo"></p>
+    <form id="credentials" method="post">
+      <label id="nameField" hidden>Player name
+        <input id="playerName" name="name" autocomplete="nickname" minlength="2" maxlength="40" dir="auto">
+      </label>
+      <label>Email
+        <input type="email" name="email" id="email" autocomplete="username" maxlength="254" required>
+      </label>
+      <label>Password
+        <input type="password" name="password" id="password" autocomplete="current-password" minlength="12" maxlength="128" required aria-describedby="passwordHint">
+        <small id="passwordHint">Use at least 12 characters.</small>
+      </label>
+      <p class="error" role="alert" id="authError"></p>
+      <button id="authSubmit" class="primary">Log in</button>
+      <div class="switch"><span id="switchText">New to MatchUp?</span> <button type="button" id="authSwitch">Create account</button></div>
+    </form>
+    <button class="primary" id="logout" hidden>Log out</button>
+    <a id="localLink" href="http://127.0.0.1:4317/" hidden>Open local MatchUp</a>
+  </dialog>
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="newMatch">
       <div class="row"><h2 id="editorTitle">Create a match</h2>
         <button type="button" class="icon" id="close" aria-label="Close"><i data-icon="X"></i></button>
       </div>
-      <p>Choose a pitch you’ve arranged in Morocco. You can type any city or town. This demo saves the game on this device.</p>
+      <p id="editorInfo">Choose a pitch you’ve arranged in Morocco. You can type any city or town. This demo saves the game on this device.</p>
       <label>Pitch name<input name="venue" placeholder="e.g. Atlas Arena" maxlength="45" required pattern=".*\S.*"></label>
       <div class="pair locationFields">
         <label>City or town<input name="city" list="cities" placeholder="e.g. Rabat" maxlength="50" required pattern=".*\S.*" autocomplete="off" dir="auto"></label>
@@ -109,6 +137,7 @@
         <label>Players incl. you<input name="players" type="number" min="1" max="10" value="1" required></label>
         <label>MAD per player<input name="price" type="number" min="0" max="999" value="30" required></label>
       </div>
+      <p id="editorError" class="error" role="alert"></p>
       <button class="primary">Create match</button>
     </form>
   </dialog>

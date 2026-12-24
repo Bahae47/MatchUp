@@ -6,7 +6,26 @@ Find a football match anywhere in Morocco. Browse the country, choose a city, th
 
 The seasonal banner is AI-generated Blue Lock fan art for this unofficial Christmas edition.
 
-## Try the demo
+## Play with local accounts
+
+Use Node.js 24. No extra packages or paid services are needed.
+
+1. On Windows, double-click **Start MatchUp.cmd**. Alternatively, open a terminal in the MatchUp folder and run `node server.js`.
+2. Keep the terminal open and visit [MatchUp on this computer](http://127.0.0.1:4317/).
+3. Choose **Log in** → **Create account**. Enter a name, a test email and a unique test password of at least 12 characters. Registration signs you in immediately.
+4. Join Atlas Arena and bookmark a different game. Check **My matches** and **Saved**.
+5. Click your initials to log out. Create another player in a private window to see the updated count with separate bookmarks. Return to the first window and log back in to see your games again.
+6. Stop the server with Ctrl+C. The database survives a restart.
+
+Everyone using this local server shares one list of games. The organizer counts as a player and can cancel their own match. Returning to a window refreshes its results.
+
+### How login works
+
+The browser submits the form to the Node.js server. The server saves a salted scrypt password hash in SQLite. Logging in creates a seven-day session. The browser keeps a random session token in an HttpOnly cookie and the database keeps a digest of that token. Logging out removes the session.
+
+This is a local learning project. It listens only on the loopback address. Email verification and password recovery are not implemented. Use test details. Keep `database/matchup.sqlite` and its companion files private. Git ignores them. Use the supplied server to serve the project because a generic static file server could expose the database.
+
+## Try the offline demo
 
 Open **index.html** in a browser. No installation is required. The fixtures and venues are fictional. Times use the device's local clock.
 
@@ -42,6 +61,11 @@ For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 c
 | styles.css | Layout, colors and phone sizes |
 | matches.js | Sample data and joining rules |
 | app.js | Buttons, cards, filtering and local storage |
+| server.js | Local HTTP server and API routes |
+| accounts.js | Registration, password checks and sessions |
+| games.js | Shared matches, signups and bookmarks |
+| database/local.sql | SQLite tables created on startup |
+| tests/accounts.test.js | HTTP tests with temporary accounts |
 | tests/matches.test.js | Automated checks of the joining rules |
 | database/schema.sql | Proposed PostgreSQL tables for later |
 
@@ -49,10 +73,10 @@ For your first edit, change “Find your” in the h1 in index.html to “Choose
 
 ## Development
 
-With Node.js 22 or newer, run `node --test` from the project folder to check the rules. An optional local preview uses `node server.js` and http://127.0.0.1:4317. Stop it with Ctrl+C.
+Run `node --test` in the project folder. These tests use separate databases and leave your own account data alone.
 
 ## Next step
 
-Two people on different computers currently see separate copies. A Spring Boot server and PostgreSQL database will let them share games. A player will send a request and the organizer will accept it if space remains. The current demo adds you immediately. The planned database has players, matches, join requests and bookmarks. It is not connected yet.
+Players currently join immediately when a spot is available. A future version could let the organizer review join requests. The PostgreSQL schema is a design sketch for that version.
 
 Icons from [Lucide](https://lucide.dev/). See [license](assets/lucide-LICENSE.txt).

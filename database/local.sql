@@ -1,0 +1,37 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS players (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT UNIQUE NOT NULL,
+  salt BLOB NOT NULL,
+  password_hash BLOB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  digest TEXT PRIMARY KEY,
+  player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  expires INTEGER NOT NULL
+);
+
+-- The starting group includes the organizer. Extra players go into entries.
+CREATE TABLE IF NOT EXISTS games (
+  id TEXT PRIMARY KEY,
+  organizer INTEGER REFERENCES players(id),
+  venue TEXT NOT NULL,
+  city TEXT NOT NULL,
+  area TEXT NOT NULL,
+  kickoff INTEGER NOT NULL,
+  size INTEGER NOT NULL CHECK (size IN (5,6,7)),
+  initial INTEGER NOT NULL CHECK (initial BETWEEN 1 AND 2 * size),
+  price INTEGER NOT NULL CHECK (price BETWEEN 0 AND 999),
+  level TEXT NOT NULL,
+  photo INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS entries (
+  game TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('joined','saved')),
+  PRIMARY KEY (game, player, kind)
+);
