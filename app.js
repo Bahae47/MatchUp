@@ -93,7 +93,7 @@ function createCard(match) {
       </div>
       <div class="meter" aria-hidden="true">${'<span></span>'.repeat(match.players)}${'<i></i>'.repeat(free)}</div>
       ${reviewing ? '<button class="reviewRequests"></button><button class="action balance"><i data-icon="Shirt"></i>Balance teams</button>' : ''}
-      <button class="action ${active ? 'active' : pending ? 'pending' : ''}" ${disabled ? 'disabled' : ''}>
+      <button class="action matchAction ${active ? 'active' : pending ? 'pending' : ''}" ${disabled ? 'disabled' : ''}>
         ${label} ${active || pending || disabled ? '' : '<i data-icon="ArrowRight"></i>'}
       </button>
     </div>`;
@@ -115,7 +115,7 @@ function createCard(match) {
     match.saved = !match.saved;
     update(match.saved ? 'Match saved' : 'Removed from saved');
   };
-  card.querySelector('.action').onclick = () => {
+  card.querySelector('.matchAction').onclick = () => {
     if (match.kickoff <= Date.now()) return render();
     if (pending) return changeMatch('withdraw', match, 'Request withdrawn');
     if (match.requiresApproval && !active && !disabled) return requirePlayer(() => inbox.ask(match.id));
