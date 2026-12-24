@@ -92,7 +92,7 @@ function setupPlayerCard($, browse, send) {
     form.hidden = !edit;
     if (edit) {
       $('#profileName').value = state.user.name;
-      $('#profileCity').value = state.profile.city || '';
+      $('#profileCity').value = cityName(state.profile.city);
       $('#profilePosition').value = state.profile.position || '';
       $('#profileLevel').value = state.profile.level || '';
     }

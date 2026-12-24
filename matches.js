@@ -1,12 +1,22 @@
-// Suggestions help people type the same city consistently. Other towns are welcome.
-const citySuggestions = [
-  'Agadir', 'Al Hoceïma', 'Asilah', 'Azrou', 'Béni Mellal', 'Berkane',
-  'Berrechid', 'Casablanca', 'Chefchaouen', 'El Jadida', 'Errachidia',
-  'Essaouira', 'Fès', 'Ifrane', 'Kénitra', 'Khémisset', 'Khouribga',
-  'Larache', 'Marrakech', 'Meknès', 'Mohammedia', 'Nador', 'Ouarzazate',
-  'Oujda', 'Rabat', 'Safi', 'Salé', 'Settat', 'Tangier', 'Taroudant',
-  'Taza', 'Témara', 'Tétouan', 'Tiznit'
-];
+// Both forms and the server use this list. Add new locations here.
+const cities = [
+  'Agadir', 'Aïn Aouda', 'Aïn Harrouda', 'Aïn Taoujdate', 'Aït Melloul',
+  'Al Hoceïma', 'Asilah', 'Azemmour', 'Azilal', 'Azrou', 'Béni Mellal',
+  'Benslimane', 'Berkane', 'Berrechid', 'Biougra', 'Boujdour', 'Boulemane',
+  'Bouskoura', 'Bouznika', 'Casablanca', 'Chefchaouen', 'Chichaoua',
+  'Dakhla', 'Dar Bouazza', 'Demnate', 'Drargua', 'El Hajeb', 'El Jadida',
+  'El Kelaâ des Sraghna', 'Erfoud', 'Errachidia', 'Essaouira',
+  'Fès', 'Figuig', 'Fnideq', 'Fquih Ben Salah', 'Guelmim', 'Guercif',
+  'Ifrane', 'Imzouren', 'Inezgane', 'Jerada', 'Kénitra', 'Khémisset',
+  'Khénifra', 'Khouribga', 'Ksar El Kébir', 'Laâyoune', 'Larache',
+  'Marrakech', 'Martil', 'M’diq', 'Médiouna', 'Meknès', 'Midelt',
+  'Mohammedia', 'Moulay Bousselham', 'Nador', 'Ouarzazate', 'Ouazzane',
+  'Oued Zem', 'Oujda', 'Oulad Teima', 'Rabat', 'Rissani', 'Safi',
+  'Saïdia', 'Salé', 'Sefrou', 'Settat', 'Sidi Bennour', 'Sidi Ifni',
+  'Sidi Kacem', 'Sidi Slimane', 'Skhirat', 'Smara', 'Souk El Arbaa',
+  'Tangier', 'Tan-Tan', 'Taounate', 'Taourirt', 'Taroudant', 'Tata',
+  'Taza', 'Témara', 'Tétouan', 'Tiflet', 'Tinghir', 'Tiznit', 'Youssoufia', 'Zagora'
+].sort((a, b) => a.localeCompare(b, 'fr'));
 
 function cityKey(name) {
   const key = name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ');
@@ -14,13 +24,16 @@ function cityKey(name) {
   if (key === 'fez') return 'fes';
   if (key === 'casa') return 'casablanca';
   if (key === 'marrakesh') return 'marrakech';
+  if (key === 'ازرو') return 'azrou';
+  if (key === 'افران') return 'ifrane';
   return key;
 }
 
-function cityName(input, existingCities = []) {
-  const cleaned = input.trim().replace(/\s+/g, ' ');
-  const key = cityKey(cleaned);
-  return [...citySuggestions, ...existingCities].find(name => cityKey(name) === key) || cleaned;
+const citiesByKey = new Map(cities.map(name => [cityKey(name), name]));
+
+function cityName(input) {
+  if (typeof input !== 'string' || input.length > 50) return '';
+  return citiesByKey.get(cityKey(input)) || '';
 }
 
 // Each object describes one fictional game. "size" is the number per team.
@@ -111,5 +124,5 @@ function leaveMatch(match) {
 
 // Let Node.js load these same functions for tests.
 if (typeof module !== "undefined") {
-  module.exports = { sampleMatches, loadMatches, cityName, inLocation, spotsLeft, joinMatch, leaveMatch };
+  module.exports = { sampleMatches, loadMatches, cities, cityName, inLocation, spotsLeft, joinMatch, leaveMatch };
 }

@@ -44,8 +44,8 @@ function profiles(db) {
   function save(player, data) {
     const name = typeof data.name === 'string' ? data.name.trim() : '';
     if (name.length < 2 || name.length > 40) return 'Enter a player name with 2 to 40 characters.';
-    if (typeof data.city !== 'string' || data.city.length > 50 || !/\p{L}/u.test(data.city))
-      return 'Enter a city or town.';
+    const city = cityName(data.city);
+    if (!city) return 'Choose a city from the list.';
     if (!['GK', 'DEF', 'MID', 'ATT'].includes(data.position)) return 'Choose a position.';
     if (!['Beginner', 'Intermediate', 'Advanced'].includes(data.level)) return 'Choose a skill level.';
     const photo = data.photo === null ? null : readPhoto(data.photo);
@@ -54,7 +54,7 @@ function profiles(db) {
     db.prepare(`INSERT INTO profiles (player,city,position,level,photo) VALUES (?,?,?,?,?)
       ON CONFLICT(player) DO UPDATE SET city=excluded.city, position=excluded.position,
         level=excluded.level, photo=excluded.photo`)
-      .run(player, cityName(data.city), data.position, data.level, photo);
+      .run(player, city, data.position, data.level, photo);
   }
 
   function attendance(player, data) {

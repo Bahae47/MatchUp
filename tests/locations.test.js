@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sampleMatches, loadMatches, inLocation, cityName } = require('../matches.js');
+const { sampleMatches, loadMatches, inLocation, cityName, cities } = require('../matches.js');
 
 const now = new Date(2026, 11, 18, 14, 0);
 const games = sampleMatches(now);
@@ -36,13 +36,23 @@ test('Accents, alternate spellings and spacing do not split the same city', () =
   assert.equal(cityName('Tanger'), 'Tangier');
   assert.equal(cityName('Marrakesh'), 'Marrakech');
   assert.equal(cityName('casa'), 'Casablanca');
-  assert.equal(cityName('ait   melloul', ['Aït Melloul']), 'Aït Melloul');
+  assert.equal(cityName('ait   melloul'), 'Aït Melloul');
+  assert.equal(cityName('إفران'), 'Ifrane');
 });
 
-test('New town names work without a predefined list', () => {
-  const city = cityName('  Bouskoura ');
+test('The city list is sorted, unique and covers all sample games', () => {
+  assert.deepEqual(cities, [...new Set(cities)].sort((a, b) => a.localeCompare(b, 'fr')));
+  for (const city of cities) assert.equal(cityName(city), city);
+  for (const game of games) assert.ok(cities.includes(game.city));
+  assert.equal(cityName('  Bouskoura '), 'Bouskoura');
+});
+
+test('Only listed cities can be selected, even with old custom matches', () => {
+  const city = 'Unlisted Town';
   const custom = { ...games[0], city, id: 'local-2', host: true };
-  assert.equal(cityName('إفران'), 'إفران');
-  assert.ok(inLocation(loadMatches([custom], now)[0], 'Bouskoura', ''));
+  assert.ok(inLocation(loadMatches([custom], now)[0], city, ''));
+  for (const unknown of [city, '', '   ', null, 123, ['Fès'], 'All Morocco']) {
+    assert.equal(cityName(unknown), '');
+  }
   assert.ok(!inLocation(custom, 'Casablanca', ''));
 });

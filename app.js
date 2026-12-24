@@ -150,8 +150,6 @@ function updateAreas() {
 function updateLocations() {
   const activeCities = sortedNames(matches.filter(m => m.kickoff > Date.now()).map(m => m.city));
   fillSelect($('#city'), 'All Morocco', activeCities);
-  const suggestions = sortedNames([...citySuggestions, ...activeCities]);
-  $('#cities').replaceChildren(...suggestions.map(city => new Option(city, city)));
   updateAreas();
 }
 
@@ -233,10 +231,12 @@ $('#grid').onclick = () => setView('grid');
 
 const form = $('#newMatch');
 const fields = form.elements;
+fillSelect(fields.city, 'Choose a city', cities);
+fillSelect($('#profileCity'), 'Choose a city', cities);
 $('#create').onclick = () => requirePlayer(() => {
   form.reset();
   $('#editorError').textContent = '';
-  fields.city.value = $('#city').value;
+  fields.city.value = cityName($('#city').value);
   fields.area.value = $('#area').value;
   fields.city.setCustomValidity('');
   fields.players.max = 10;
@@ -249,9 +249,9 @@ fields.kickoff.oninput = () => fields.kickoff.setCustomValidity('');
 fields.city.oninput = () => fields.city.setCustomValidity('');
 form.onsubmit = event => {
   event.preventDefault();
-  const city = cityName(fields.city.value, matches.map(game => game.city));
-  if (!/\p{L}/u.test(city)) {
-    fields.city.setCustomValidity('Enter a city or town name.');
+  const city = cityName(fields.city.value);
+  if (!city) {
+    fields.city.setCustomValidity('Choose a city from the list.');
     fields.city.reportValidity();
     return;
   }

@@ -157,7 +157,7 @@
           </div>
           <p class="photoTip">JPG, PNG or WebP up to 5 MB. Photos are cropped to a square.</p>
           <label>Player name<input id="profileName" required minlength="2" maxlength="40" autocomplete="nickname" dir="auto"></label>
-          <label>Home city<input id="profileCity" list="cities" required maxlength="50" placeholder="e.g. Fès" dir="auto"></label>
+          <label>Home city<select id="profileCity" required></select></label>
           <div class="pair">
             <label>Position<select id="profilePosition" required>
               <option value="">Choose</option>
@@ -184,13 +184,12 @@
       <div class="row"><h2 id="editorTitle">Create a match</h2>
         <button type="button" class="icon" id="close" aria-label="Close"><i data-icon="X"></i></button>
       </div>
-      <p id="editorInfo">Choose a pitch you’ve arranged in Morocco. You can type any city or town. This demo saves the game on this device.</p>
+      <p id="editorInfo">Choose a pitch you’ve arranged in Morocco. This demo saves the game on this device.</p>
       <label>Pitch name<input name="venue" placeholder="e.g. Atlas Arena" maxlength="45" required pattern=".*\S.*"></label>
       <div class="pair locationFields">
-        <label>City or town<input name="city" list="cities" placeholder="e.g. Rabat" maxlength="50" required pattern=".*\S.*" autocomplete="off" dir="auto"></label>
+        <label>City<select name="city" required></select></label>
         <label>Neighborhood<input name="area" placeholder="e.g. Agdal" maxlength="35" required pattern=".*\S.*" dir="auto"></label>
       </div>
-      <datalist id="cities"></datalist>
       <label>Kickoff<input name="kickoff" type="datetime-local" required></label>
       <div class="pair">
         <label>Format<select name="size"><option value="5">5v5</option><option value="6">6v6</option><option value="7">7v7</option></select></label>

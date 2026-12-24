@@ -32,15 +32,16 @@ function games(db) {
   function create(player, data) {
     const { size, players, price, level, kickoff } = data;
     const valid = (value, max) => typeof value === 'string' && value.trim() && value.length <= max;
-    if (!valid(data.city, 50) || !/\p{L}/u.test(data.city) || !valid(data.venue, 45) || !valid(data.area, 35))
-      return 'Check the pitch, city and neighborhood.';
+    const city = cityName(data.city);
+    if (!city) return 'Choose a city from the list.';
+    if (!valid(data.venue, 45) || !valid(data.area, 35))
+      return 'Check the pitch and neighborhood.';
     if (!Number.isSafeInteger(kickoff) || kickoff <= Date.now() || kickoff > 8640000000000000)
       return 'Choose a future kickoff.';
     if (![5, 6, 7].includes(size) || !Number.isInteger(players) || players < 1 || players > size * 2 ||
         !Number.isInteger(price) || price < 0 || price > 999 ||
         !['Beginner', 'Intermediate', 'Advanced', 'All levels'].includes(level))
       return 'Check the format, player count, price and level.';
-    const city = cityName(data.city, list(player).map(g => g.city));
     insert.run(randomUUID(), player, data.venue.trim(), city, data.area.trim(), kickoff, size,
       players, price, level, null);
   }

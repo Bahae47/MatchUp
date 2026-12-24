@@ -78,7 +78,7 @@ test('Games are shared, bookmarks are private and only the host can cancel', asy
   const b = await register({ ...player, name: 'Player B', email: 'b@example.org' });
   const data = { venue: 'First pitch', city: 'Fez', area: 'Agdal', price: 0, players: 2,
     size: 5, kickoff: Date.now() + 3600000, level: 'Beginner' };
-  for (const bad of [{players: 11}, {price: -1}, {kickoff: 0}, {size: 1}, {city: '123'}]) {
+  for (const bad of [{players: 11}, {price: -1}, {kickoff: 0}, {size: 1}, {city: '123'}, {city: 'Unlisted Town'}, {city: ''}]) {
     await a.act('create', { ...data, ...bad }, 409);
   }
   const game = (await a.act('create', data)).matches.find(m => m.host);
@@ -157,8 +157,10 @@ test('Profiles are private, validated and editable only by their owner', async t
   assert.equal((await b.state()).user.name, 'Second');
   assert.deepEqual((await b.state()).profile, { photo: null, history: [] });
   const updated = await a.act('profile', { ...details, city: 'أزرو', position: 'GK' });
-  assert.equal(updated.profile.city, 'أزرو');
+  assert.equal(updated.profile.city, 'Azrou');
   assert.equal(updated.profile.position, 'GK');
+  await a.act('profile', { ...details, city: 'Unlisted Town' }, 409);
+  assert.equal((await a.state()).profile.city, 'Azrou');
 });
 
 test('Only past games you joined or hosted can be marked played, once per player', async t => {

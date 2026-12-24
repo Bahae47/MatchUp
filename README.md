@@ -45,7 +45,7 @@ Open **index.html** in a browser. No installation is required. The fixtures and 
 3. Select **My matches**, then **Leave match**. Return to **Find matches** and check the original count.
 4. Bookmark a game and open **Saved**. Creating a match works too. Count yourself in the starting group.
 5. Switch between Rabat and Fès. Both have an Agdal neighborhood. Each search stays within the selected city.
-6. Create a future game in any Moroccan town, even one outside the suggestions. The city menu lists places with upcoming games. Choose **All Morocco** to look across cities.
+6. Create a future game by choosing a city from the same list used on player cards. The search filter lists only places with upcoming games. Choose **All Morocco** to look across cities.
 7. Try the day, format and level filters. Switch to list view to compare prices or see the games with the most open spots first.
 
 The demo starts with 18 games in 11 cities. The football and pitch images were generated for this prototype. They do not document actual venues.
@@ -70,7 +70,7 @@ For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 c
 | --- | --- |
 | index.html | Page, navigation and form |
 | styles.css | Layout, colors and phone sizes |
-| matches.js | Sample data and joining rules |
+| matches.js | Shared city list, sample data and joining rules |
 | app.js | Buttons, cards, filtering and local storage |
 | server.js | Local HTTP server and API routes |
 | accounts.js | Registration, password checks and sessions |
