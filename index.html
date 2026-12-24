@@ -9,6 +9,7 @@
   <script defer src="matches.js"></script>
   <script defer src="player-card.js"></script>
   <script defer src="inbox.js"></script>
+  <script defer src="teams.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -101,6 +102,40 @@
       <footer>Local demo · Fictional matches and pitch images · Changes stay in this browser</footer>
     </div>
   </main>
+  <dialog id="teams" aria-labelledby="teamsTitle">
+    <div class="row">
+      <h2 id="teamsTitle">Balanced teams</h2>
+      <button class="icon" id="teamsClose" aria-label="Close teams"><i data-icon="X"></i></button>
+    </div>
+    <p id="teamMatch"></p>
+    <div id="lineup">
+      <div class="sides">
+        <section class="side">
+          <h3><i data-icon="Shirt"></i> Team Green <span id="greenCount"></span></h3>
+          <ul id="greenPlayers"></ul>
+        </section>
+        <section class="side blue">
+          <h3><i data-icon="Shirt"></i> Team Blue <span id="blueCount"></span></h3>
+          <ul id="bluePlayers"></ul>
+        </section>
+      </div>
+      <p id="teamHint"></p>
+      <div class="teamActions">
+        <button id="editGuests" class="action">Edit guests</button>
+        <button id="teamProfile" class="action">Complete my profile</button>
+        <button id="copyTeams" class="primary">Copy teams</button>
+      </div>
+    </div>
+    <form id="guestForm" hidden>
+      <p>These friends already count toward the match. Add any details you know to improve the split. Only you can see this list.</p>
+      <div id="guestRows"></div>
+      <div class="teamActions">
+        <button type="button" id="discardGuests" class="action">Cancel</button>
+        <button class="primary" id="saveGuests">Save and balance</button>
+      </div>
+    </form>
+    <p role="status" id="teamStatus"></p>
+  </dialog>
   <dialog id="inbox" aria-labelledby="inboxTitle">
     <div class="row">
       <h2 id="inboxTitle">Match updates</h2>
@@ -127,7 +162,7 @@
         <button type="button" class="icon" id="requestClose" aria-label="Close join request"><i data-icon="X"></i></button>
       </div>
       <div><h3 id="requestGame"></h3><p id="requestWhen"></p></div>
-      <p>The organizer can see this player card while your request is pending. Your email, bookmarks and match history stay private.</p>
+      <p>The organizer can see this card while your request is pending. If accepted, your name, position and level appear in the organizer’s team planner. Your email, bookmarks and match history stay private.</p>
       <div id="requestPreview"></div>
       <p>Your spot is confirmed when the organizer accepts. Check the bell for updates.</p>
       <p class="error" id="requestError" role="alert"></p>
@@ -163,7 +198,7 @@
       <h2 id="profileTitle">My player card</h2>
       <button class="icon" id="profileClose" aria-label="Close profile"><i data-icon="X"></i></button>
     </div>
-    <p id="profileRequired" hidden>Choose your home city, position and skill level so the organizer can review your request. A photo is optional.</p>
+    <p id="profileRequired" hidden></p>
     <div class="profileLayout">
       <section class="playerCard" aria-label="Player card">
         <div class="row cardHeader">

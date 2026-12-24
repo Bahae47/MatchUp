@@ -38,6 +38,16 @@ CREATE TABLE IF NOT EXISTS games (
   photo INTEGER
 );
 
+-- Optional details for friends already included in the starting count.
+CREATE TABLE IF NOT EXISTS guests (
+  game TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 13),
+  name TEXT NOT NULL,
+  position TEXT NOT NULL CHECK (position IN ('','GK','DEF','MID','ATT')),
+  level TEXT NOT NULL CHECK (level IN ('','Beginner','Intermediate','Advanced')),
+  PRIMARY KEY (game, slot)
+);
+
 CREATE TABLE IF NOT EXISTS entries (
   game TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
   player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,

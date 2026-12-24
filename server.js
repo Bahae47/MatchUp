@@ -8,6 +8,7 @@ const types = {
   '/matches.js': 'text/javascript', '/app.js': 'text/javascript',
   '/player-card.js': 'text/javascript',
   '/inbox.js': 'text/javascript',
+  '/teams.js': 'text/javascript',
   '/assets/icons.js': 'text/javascript', '/assets/mark.png': 'image/png',
   '/assets/football.webp': 'image/webp', '/assets/christmas.webp': 'image/webp'
 };

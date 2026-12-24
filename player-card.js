@@ -219,8 +219,9 @@ function setupPlayerCard($, browse, send) {
     event.preventDefault();
     return submit('profile', draft(), 'Profile saved.');
   };
-  function complete(next) {
+  function complete(next, hint = 'Choose your home city, position and skill level so the organizer can review your request. A photo is optional.') {
     resume = next;
+    $('#profileRequired').textContent = hint;
     setMode(true);
     $('#saveProfile').disabled = false;
     dialog.showModal();

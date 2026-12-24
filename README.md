@@ -31,6 +31,16 @@ Player-created matches require approval. The server checks the saved profile bef
 
 Pending requests wait if another applicant takes the last spot. The organizer can decline them or accept one if a player leaves. Withdrawing allows a fresh request. A declined request is final for that game. Unanswered requests expire at kickoff. If the host cancels, both confirmed players and pending applicants get an alert. The bell shows the latest 50 alerts.
 
+### Balance two teams
+
+1. In **My matches**, open **Balance teams** on a game you organized. To try it by yourself, create a 5v5 with ten players including yourself. This gives you nine guest slots.
+2. Use **Complete my profile** if prompted. Open **Edit guests** to add any nicknames, positions and skill levels you know. Select **Save and balance**. These guests are already part of the starting count.
+3. Check Team Green and Team Blue. **Copy teams** puts the venue, names and position codes on your clipboard so you can paste them into a group chat yourself.
+
+Only the organizer sees the planner. It includes the organizer, the starting guests and accepted players. A pending request or bookmark never takes a spot. As the roster changes, the planner recalculates the teams.
+
+With at most 14 players, MatchUp can check every split with equal numbers (or one extra for Green). It first spreads goalkeepers across the teams, then minimizes the difference in total skill points, then balances outfield positions. Beginner counts as 1, Intermediate as 2 and Advanced as 3. A missing level counts as 2 and an unknown position stays flexible. These are suggestions based on self-reported details.
+
 ### Make your player card
 
 If MatchUp is already running, stop it with Ctrl+C, start it again and refresh the page. The server adds the new tables to your existing database automatically. Keep your original database file.
@@ -89,6 +99,8 @@ For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 c
 | games.js | Shared matches, signups and bookmarks |
 | requests.js | Request permissions, decisions and notifications |
 | inbox.js | Request preview, review cards, outgoing requests and alerts |
+| teams.js | Team balancing, guest editor and copying the lineup |
+| tests/teams.test.js | Checks for balanced numbers, skill levels and positions |
 | player-card.js | Card preview, photo cropping, editing and history |
 | profiles.js | Profile validation, storage and attendance checks |
 | database/local.sql | SQLite tables created on startup |

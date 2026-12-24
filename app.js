@@ -92,7 +92,7 @@ function createCard(match) {
         <span class="spots ${free === 1 ? 'last' : ''}">${free === 0 ? 'Full' : free === 1 ? '1 spot left' : free + ' spots left'}</span>
       </div>
       <div class="meter" aria-hidden="true">${'<span></span>'.repeat(match.players)}${'<i></i>'.repeat(free)}</div>
-      ${reviewing ? '<button class="reviewRequests"></button>' : ''}
+      ${reviewing ? '<button class="reviewRequests"></button><button class="action balance"><i data-icon="Shirt"></i>Balance teams</button>' : ''}
       <button class="action ${active ? 'active' : pending ? 'pending' : ''}" ${disabled ? 'disabled' : ''}>
         ${label} ${active || pending || disabled ? '' : '<i data-icon="ArrowRight"></i>'}
       </button>
@@ -105,6 +105,7 @@ function createCard(match) {
     const count = inbox.count(match.id);
     review.textContent = count ? 'Review requests (' + count + ')' : 'View requests';
     review.onclick = () => inbox.open('review', match.id);
+    card.querySelector('.balance').onclick = () => teamPlanner.open(match.id);
   }
   const bookmark = card.querySelector('.bookmark');
   bookmark.setAttribute('aria-label', 'Save ' + match.venue);
@@ -322,6 +323,7 @@ function applyState(state) {
   button.classList.toggle('player', !!user);
   playerCard.sync(state, switched);
   inbox.sync(state, switched);
+  teamPlanner.sync(state, switched);
   button.title = user ? user.name + ' · My player card' : 'Log in or create account';
   button.setAttribute('aria-label', button.title);
   if (switched) {
@@ -447,6 +449,7 @@ async function sendAction(route, data) {
 }
 const playerCard = setupPlayerCard($, () => showPage('all'), sendAction);
 const inbox = setupInbox($, sendAction, notify, playerCard.complete);
+const teamPlanner = setupTeams($, sendAction, playerCard.complete, notify);
 
 async function changeMatch(action, game, message) {
   if (busy || !user) return;
@@ -481,7 +484,7 @@ if (online) {
   window.addEventListener('focus', refresh);
   // Check for decisions while the page is open without interrupting a form.
   window.setInterval(() => {
-    if (user && !document.hidden && !document.querySelector('dialog[open]:not(#inbox)')) refresh(true);
+    if (user && !document.hidden && !document.querySelector('dialog[open]:not(#inbox):not(#teams)')) refresh(true);
   }, 15000);
 } else {
   save();

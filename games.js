@@ -3,6 +3,23 @@ const { sampleMatches, cityName, spotsLeft } = require('./matches');
 
 function games(db) {
   const requests = require('./requests')(db);
+  const members = db.prepare(`
+    SELECT p.name, f.position, f.level, p.id = ? AS organizer
+    FROM players p LEFT JOIN profiles f ON f.player=p.id
+    WHERE p.id=? OR p.id IN (SELECT player FROM entries WHERE game=? AND kind='joined')
+    ORDER BY organizer DESC, p.id`);
+  const guests = db.prepare('SELECT slot, name, position, level FROM guests WHERE game=? ORDER BY slot');
+  const storeGuest = db.prepare('INSERT OR REPLACE INTO guests (game,slot,name,position,level) VALUES (?,?,?,?,?)');
+
+  function squad(game, player) {
+    const accounts = members.all(player, player, game.id);
+    const friends = guests.all(game.id);
+    const count = game.players - accounts.length;
+    for (let slot = 1; slot <= count; slot++) {
+      accounts.push(friends.find(friend => friend.slot === slot) || { slot, name: '', position: '', level: '' });
+    }
+    return accounts;
+  }
   const insert = db.prepare(`INSERT INTO games
     (id,organizer,venue,city,area,kickoff,size,initial,price,level,photo)
     VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
@@ -29,7 +46,11 @@ function games(db) {
           g.size, g.players, g.price, g.level, g.photo || index + 1);
       }
     });
-    return upcoming.all(player, player, player, player, now);
+    const matches = upcoming.all(player, player, player, player, now);
+    for (const game of matches) {
+      if (game.host) game.squad = squad(game, player);
+    }
+    return matches;
   }
 
   function create(player, data) {
@@ -55,6 +76,21 @@ function games(db) {
     if (action === 'create') return create(player, data);
     const game = list(player).find(g => g.id === data.id);
     if (!game) return 'This match is no longer available.';
+    if (action === 'guests') {
+      if (!game.host) return 'Only the organizer can edit guests.';
+      const count = game.squad.filter(p => p.slot).length;
+      if (!count || !Array.isArray(data.guests) || data.guests.length !== count)
+        return 'Check the number of guests.';
+      for (const guest of data.guests) {
+        if (typeof guest?.name !== 'string' || guest.name.length > 32 || /[\x00-\x1f]/.test(guest.name) ||
+            !['', 'GK', 'DEF', 'MID', 'ATT'].includes(guest.position) ||
+            !['', 'Beginner', 'Intermediate', 'Advanced'].includes(guest.level))
+          return 'Check each guest’s name, position and skill level.';
+      }
+      data.guests.forEach((guest, i) =>
+        storeGuest.run(game.id, i + 1, guest.name.trim(), guest.position, guest.level));
+      return;
+    }
     if (['request', 'withdraw', 'accept', 'decline'].includes(action)) {
       return requests.change(player, game, action, data.requestId);
     }

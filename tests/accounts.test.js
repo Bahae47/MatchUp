@@ -50,7 +50,8 @@ test('Public pages allow browsing but keep the database and actions private', as
   const state = await api('state');
   assert.equal(state.user, null);
   assert.equal(state.matches.length, 18);
-  for (const action of ['join','leave','save','unsave','create','cancel','request','withdraw','accept','decline','read']) {
+  assert.equal((await fetch(origin + '/teams.js')).status, 200);
+  for (const action of ['join','leave','save','unsave','create','cancel','request','withdraw','accept','decline','read','guests']) {
     await api(action, {}, '', 401);
   }
   await api('register', player, '', 403, 'https://example.org');
@@ -265,6 +266,38 @@ test('Older pending requests can be accepted once the player completes their car
   await close();
   fs.unlinkSync(file);
   fs.rmdirSync(dir);
+});
+
+test('Only the organizer can plan teams, using confirmed accounts and pre-counted friends', async t => {
+  const { host, b, c, id, find, api } = await group(t);
+  await c.act('save', { id });
+  await b.act('request', { id });
+  const pending = await host.state();
+  assert.equal(find(pending).squad.length, 9);
+  assert.equal(find(pending).squad[0].organizer, 1);
+  assert.equal(find(pending).squad.filter(p => p.slot).length, 8);
+  const guests = Array.from({length: 8}, (_, i) => ({ name: 'Friend ' + i, position: 'MID', level: 'Beginner' }));
+  await c.act('guests', { id, guests }, 409);
+  await host.act('guests', { id, guests: guests.slice(1) }, 409);
+  for (const bad of [null, { ...guests[0], name: 'x'.repeat(33) }, { ...guests[0], position: 'X' },
+    { ...guests[0], level: 'X' }]) {
+    await host.act('guests', { id, guests: [...guests.slice(0,7), bad] }, 409);
+  }
+  assert.equal(find(await host.state()).squad[1].name, '');
+  await host.act('guests', { id, guests });
+  const confirmed = find(await host.act('accept', { id, requestId: pending.applications[0].requestId }));
+  assert.equal(confirmed.players, 10);
+  assert.equal(confirmed.squad.length, 10);
+  assert.deepEqual(confirmed.squad[1], { name: 'Player B', position: 'DEF', level: 'Advanced', organizer: 0 });
+  assert.deepEqual(confirmed.squad[2], { ...guests[0], slot: 1 });
+  for (const state of [await b.state(), await c.state(), await api('state')]) {
+    assert.equal(Object.hasOwn(find(state), 'squad'), false);
+  }
+  await b.act('guests', { id, guests }, 409);
+  await b.act('leave', { id });
+  assert.deepEqual(find(await host.state()).squad.slice(1), confirmed.squad.slice(2));
+  await host.act('cancel', { id });
+  assert.equal(find(await host.state()), undefined);
 });
 
 test('Only the host sees a pending card and can decide that specific request', async t => {
