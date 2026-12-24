@@ -22,12 +22,12 @@ Everyone using this local server shares one list of games. The organizer counts 
 ### Try a join request with two accounts
 
 1. In a normal browser window, sign in as the organizer. Create a future 5v5 game with nine players including yourself.
-2. In an InPrivate or incognito window, open the same local address. Sign in with a different test account, find that game and select **Request to join**. Check the card preview, then select **Send request**.
+2. In an InPrivate or incognito window, open the same local address. Sign in with a different test account, find that game and select **Request to join**. If prompted, choose a home city, position and skill level, then select **Save and continue**. A photo is optional. Check the preview for the same game and select **Send request**.
 3. The count stays at 9/10. The applicant can withdraw from **My matches** or the bell under **Sent**.
-4. In the organizer window, open the bell → **To review** or choose **Review requests** on the game. Accept to fill the spot or decline to leave it free.
+4. In the organizer window, open the bell → **To review** or choose **Review requests** on the game. Select **View profile** to check each player's position, skill level, city and games played. Accept to fill the spot or decline to leave it free.
 5. Switch back to the applicant and open the bell → **Alerts**. Accepted games also appear as confirmed in **My matches**. Alerts are in the app only. MatchUp checks for updates on focus and every 15 seconds while the page is visible and no form is open.
 
-Player-created matches require approval. Sample games have no organizer, so **Join match** still gives instant entry. The offline demo also uses instant entry. Existing confirmed players keep their places after upgrading.
+Player-created matches require approval. The server checks the saved profile before a request can be sent or accepted. For an older pending request with missing details, go to the bell → **Sent** → **Complete profile**. Sample games have no organizer, so **Join match** still gives instant entry. The offline demo also uses instant entry. Existing confirmed players keep their places after upgrading.
 
 Pending requests wait if another applicant takes the last spot. The organizer can decline them or accept one if a player leaves. Withdrawing allows a fresh request. A declined request is final for that game. Unanswered requests expire at kickoff. If the host cancels, both confirmed players and pending applicants get an alert. The bell shows the latest 50 alerts.
 

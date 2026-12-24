@@ -1,6 +1,7 @@
-const { spotsLeft } = require('./matches');
+const { spotsLeft, profileProblem } = require('./matches');
 
 function requests(db) {
+  const details = db.prepare('SELECT city, position, level FROM profiles WHERE player=?');
   const alert = db.prepare(`INSERT INTO notifications (player,venue,city,kickoff,outcome)
     VALUES (?,?,?,?,?)`);
 
@@ -52,6 +53,7 @@ function requests(db) {
     if (action === 'request') {
       if (game.host || game.joined || game.requestStatus) return 'You have already joined or requested this game.';
       if (spotsLeft(game) <= 0) return 'This match is full.';
+      if (profileProblem(details.get(player))) return 'Save your city, position and skill level before requesting a spot.';
       db.prepare('INSERT INTO join_requests (game,player) VALUES (?,?)').run(game.id, player);
       return;
     }
@@ -66,6 +68,8 @@ function requests(db) {
       .get(requestId, game.id);
     if (!request) return 'This request is no longer pending.';
     if (action === 'accept') {
+      // Requests made before profiles were required may still be pending.
+      if (profileProblem(details.get(request.player))) return 'Waiting for the player to complete their profile.';
       if (spotsLeft(game) <= 0) return 'This match is full. Wait for an opening or decline the request.';
       db.prepare("INSERT INTO entries (game,player,kind) VALUES (?,?,'joined')").run(game.id, request.player);
       db.prepare('DELETE FROM join_requests WHERE id=?').run(requestId);

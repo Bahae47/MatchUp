@@ -1,4 +1,4 @@
-const { cityName } = require('./matches');
+const { cityName, profileProblem } = require('./matches');
 
 // The browser sends a square crop, never the original file or its metadata.
 function readPhoto(encoded) {
@@ -44,10 +44,9 @@ function profiles(db) {
   function save(player, data) {
     const name = typeof data.name === 'string' ? data.name.trim() : '';
     if (name.length < 2 || name.length > 40) return 'Enter a player name with 2 to 40 characters.';
+    const problem = profileProblem(data);
+    if (problem) return problem;
     const city = cityName(data.city);
-    if (!city) return 'Choose a city from the list.';
-    if (!['GK', 'DEF', 'MID', 'ATT'].includes(data.position)) return 'Choose a position.';
-    if (!['Beginner', 'Intermediate', 'Advanced'].includes(data.level)) return 'Choose a skill level.';
     const photo = data.photo === null ? null : readPhoto(data.photo);
     if (data.photo !== null && !photo) return 'Choose a different photo.';
     db.prepare('UPDATE players SET name = ? WHERE id = ?').run(name, player);

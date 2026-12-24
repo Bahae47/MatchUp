@@ -1,5 +1,5 @@
 // Private match updates: incoming applications, outgoing requests and decisions.
-function setupInbox($, send, notify) {
+function setupInbox($, send, notify, completeProfile) {
   const dialog = $('#inbox');
   const confirm = $('#requestDialog');
   const tabs = ['review', 'sent', 'alerts'];
@@ -7,6 +7,7 @@ function setupInbox($, send, notify) {
     cancelled: 'Match cancelled', expired: 'Kickoff passed without a decision' };
   const positions = { GK: 'Goalkeeper', DEF: 'Defender', MID: 'Midfielder', ATT: 'Attacker' };
   let state, tab, filter, target;
+  const expanded = new Set();
   let sending = false;
 
   function element(tag, className, text = '') {
@@ -32,10 +33,37 @@ function setupInbox($, send, notify) {
     }
     const info = element('div', 'applicantInfo');
     const traits = [positions[profile.position], profile.level, profile.city].filter(Boolean);
-    info.append(element('strong', '', profile.name), element('span', '', traits.join(' · ') || 'New player'));
+    const summary = element('span', '', traits.join(' · ') || 'New player');
+    info.append(element('strong', '', profile.name), summary);
     const played = element('span', 'appearances');
     played.append(element('b', '', profile.played), 'Played');
     item.append(avatar, info, played);
+    if (profile.requestId) {
+      const view = element('button', 'viewApplicant');
+      const details = element('dl', 'footballDetails');
+      for (const [label, value] of [['Position', positions[profile.position]], ['Skill level', profile.level],
+        ['Home city', profile.city], ['Matches played', profile.played]]) {
+        const field = element('div', '');
+        field.append(element('dt', '', label), element('dd', '', value ?? 'Not set'));
+        details.append(field);
+      }
+      function display(open) {
+        item.classList.toggle('expanded', open);
+        summary.hidden = played.hidden = open;
+        details.hidden = !open;
+        view.textContent = open ? 'Hide profile' : 'View profile';
+        view.setAttribute('aria-expanded', String(open));
+        view.setAttribute('aria-label', view.textContent + ' for ' + profile.name);
+      }
+      view.onclick = () => {
+        if (expanded.has(profile.requestId)) expanded.delete(profile.requestId);
+        else expanded.add(profile.requestId);
+        display(expanded.has(profile.requestId));
+      };
+      info.append(view);
+      item.append(details);
+      display(expanded.has(profile.requestId));
+    }
     return item;
   }
 
@@ -73,10 +101,20 @@ function setupInbox($, send, notify) {
       const data = { id: game.id, requestId: applicant.requestId };
       const free = spotsLeft(game);
       const accept = action('Accept', 'accept', data, applicant.name + ' joined your match.', 'primary');
-      accept.disabled = !free;
+      const incomplete = profileProblem(applicant);
+      if (incomplete) item.append(element('p', 'profileWarning', 'Waiting for this player to complete their profile.'));
+      accept.disabled = !free || !!incomplete;
       buttons.append(element('span', '', free ? free + (free === 1 ? ' spot left' : ' spots left') : 'Full'),
         action('Decline', 'decline', data, 'Request declined.', 'decline'), accept);
     } else {
+      if (profileProblem(state.profile)) {
+        const finish = element('button', 'completeApplicant', 'Complete profile');
+        finish.onclick = () => {
+          dialog.close();
+          completeProfile(() => open('sent'));
+        };
+        item.append(element('p', 'profileWarning', 'Complete your profile so the organizer can accept you.'), finish);
+      }
       buttons.append(element('span', '', 'Awaiting approval'),
         action('Withdraw', 'withdraw', { id: game.id }, 'Request withdrawn.', 'decline'));
     }
@@ -117,6 +155,7 @@ function setupInbox($, send, notify) {
   }
 
   function open(selected, gameId = null) {
+    expanded.clear();
     tab = selected;
     filter = gameId;
     $('#inboxStatus').textContent = '';
@@ -128,6 +167,7 @@ function setupInbox($, send, notify) {
   function sync(next, switched) {
     state = next;
     if (switched) {
+      expanded.clear();
       dialog.close();
       confirm.close();
       $('#inboxItems').replaceChildren();
@@ -148,6 +188,7 @@ function setupInbox($, send, notify) {
     if (!game || game.host || game.joined || game.requestStatus || !spotsLeft(game)) {
       return notify('Match status changed. Check My matches.');
     }
+    if (profileProblem(state.profile)) return completeProfile(() => ask(id));
     target = id;
     $('#requestGame').textContent = game.venue;
     $('#requestWhen').textContent = when(game);

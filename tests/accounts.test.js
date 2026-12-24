@@ -94,6 +94,7 @@ test('Games are shared, bookmarks are private and only the host can cancel', asy
   assert.equal(saved.saved, 1);
   assert.equal(saved.host, 0);
   await b.act('join', ref, 409);
+  await b.act('profile', { ...details, name: 'Player B', position: 'DEF' });
   const pending = find(await b.act('request', ref));
   assert.equal(pending.requestStatus, 'pending');
   assert.equal(pending.players, 2);
@@ -185,6 +186,7 @@ test('Only past games you joined or hosted can be marked played, once per player
   await a.act('attendance', ref, 409);
   const hosted = (await a.act('create', { venue: 'Test pitch', city: 'Fès', area: 'Agdal',
     kickoff: Date.now() + 3600000, size: 5, players: 1, price: 30, level: 'All levels' })).matches.find(m => m.host);
+  await b.act('profile', details);
   await b.act('request', { id: hosted.id });
   await a.act('accept', { id: hosted.id, requestId: (await a.state()).applications[0].requestId });
   // Simulate kickoff in a temporary database without waiting for a real match.
@@ -217,10 +219,53 @@ async function group(t, file) {
   const host = await server.register();
   const b = await server.register({ ...player, name: 'Player B', email: 'b@example.org' });
   const c = await server.register({ ...player, name: 'Player C', email: 'c@example.org' });
+  await b.act('profile', { ...details, name: 'Player B', position: 'DEF' });
+  await c.act('profile', { ...details, name: 'Player C', position: 'GK' });
   const { matches } = await host.act('create', { ...fixture, kickoff: kickoff() });
   const id = matches.find(m => m.host).id;
   return { ...server, host, b, c, id, find: state => state.matches.find(m => m.id === id) };
 }
+
+test('Requests require a saved city, position and level, but no photo', async t => {
+  const { register } = await start(t);
+  const host = await register();
+  const guest = await register({ ...player, email: 'new@example.org' });
+  const { matches } = await host.act('create', { ...fixture, kickoff: kickoff() });
+  const { id } = matches.find(game => game.host);
+  for (const field of ['city', 'position', 'level']) {
+    await guest.act('profile', { ...details, [field]: '' }, 409);
+    const result = await guest.act('request', { id, ...details }, 409);
+    assert.match(result.error, /city, position and skill level/);
+  }
+  assert.deepEqual((await host.state()).applications, []);
+  await guest.act('profile', { ...details, position: 'DEF' });
+  await guest.act('request', { id, position: 'ATT' });
+  const [card] = (await host.state()).applications;
+  assert.equal(card.position, 'DEF');
+  assert.equal(card.photo, null);
+  await guest.act('profile', { ...details, city: 'Rabat', position: 'GK' });
+  const [updated] = (await host.state()).applications;
+  assert.deepEqual(updated, { ...card, city: 'Rabat', position: 'GK' });
+});
+
+test('Older pending requests can be accepted once the player completes their card', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matchup-card-'));
+  const file = path.join(dir, 'test.sqlite');
+  const { host, b, id, close } = await group(t, file);
+  await b.act('request', { id });
+  const db = new DatabaseSync(file);
+  db.prepare('DELETE FROM profiles WHERE player=?').run(b.id);
+  db.close();
+  const [card] = (await host.state()).applications;
+  const decision = { id, requestId: card.requestId };
+  await host.act('accept', decision, 409);
+  await b.act('profile', details);
+  await host.act('accept', decision);
+  assert.deepEqual((await host.state()).applications, []);
+  await close();
+  fs.unlinkSync(file);
+  fs.rmdirSync(dir);
+});
 
 test('Only the host sees a pending card and can decide that specific request', async t => {
   const { host, b, c, id, find, api } = await group(t);

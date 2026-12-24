@@ -6,6 +6,7 @@ function setupPlayerCard($, browse, send) {
   let state;
   let photo = null;
   let editing = false;
+  let resume = null;
   let pending = false;
   let photoRequest = 0;
 
@@ -87,7 +88,9 @@ function setupPlayerCard($, browse, send) {
     photo = state.profile.photo;
     $('#profileError').textContent = '';
     $('#profileStatus').textContent = '';
-    $('#profileTitle').textContent = edit ? 'Edit profile' : 'My player card';
+    $('#profileTitle').textContent = resume ? 'Complete your profile' : edit ? 'Edit profile' : 'My player card';
+    $('#profileRequired').hidden = !resume;
+    $('#saveProfile').textContent = resume ? 'Save and continue' : 'Save profile';
     $('#historyPanel').hidden = edit;
     form.hidden = !edit;
     if (edit) {
@@ -103,6 +106,7 @@ function setupPlayerCard($, browse, send) {
   function sync(next, switched) {
     state = next;
     if (switched) {
+      resume = null;
       photoRequest++;
       dialog.close();
       form.reset();
@@ -130,6 +134,13 @@ function setupPlayerCard($, browse, send) {
     try {
       await send(route, data);
       if (!dialog.open) return;
+      if (editing && resume) {
+        const next = resume;
+        resume = null;
+        dialog.close();
+        next();
+        return;
+      }
       if (editing) setMode(false);
       $('#profileStatus').textContent = success;
     } catch (error) {
@@ -187,13 +198,17 @@ function setupPlayerCard($, browse, send) {
   };
   $('#profileClose').onclick = () => dialog.close();
   dialog.oncancel = event => { if (pending) event.preventDefault(); };
-  dialog.onclose = () => { photoRequest++; };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    photoRequest++;
+    resume = null;
+  };
   $('#editProfile').onclick = () => {
     setMode(true);
     $('#saveProfile').disabled = false;
     $('#profileName').focus();
   };
-  $('#discardProfile').onclick = () => setMode(false);
+  $('#discardProfile').onclick = () => resume ? dialog.close() : setMode(false);
   $('#profileBrowse').onclick = () => {
     dialog.close();
     browse();
@@ -204,5 +219,12 @@ function setupPlayerCard($, browse, send) {
     event.preventDefault();
     return submit('profile', draft(), 'Profile saved.');
   };
-  return { sync, open() { setMode(false); dialog.showModal(); } };
+  function complete(next) {
+    resume = next;
+    setMode(true);
+    $('#saveProfile').disabled = false;
+    dialog.showModal();
+    $('#profileCity').focus();
+  }
+  return { sync, complete, open() { resume = null; setMode(false); dialog.showModal(); } };
 }

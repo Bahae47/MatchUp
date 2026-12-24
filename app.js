@@ -446,7 +446,7 @@ async function sendAction(route, data) {
   }
 }
 const playerCard = setupPlayerCard($, () => showPage('all'), sendAction);
-const inbox = setupInbox($, sendAction, notify);
+const inbox = setupInbox($, sendAction, notify, playerCard.complete);
 
 async function changeMatch(action, game, message) {
   if (busy || !user) return;

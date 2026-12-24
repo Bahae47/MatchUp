@@ -36,6 +36,14 @@ function cityName(input) {
   return citiesByKey.get(cityKey(input)) || '';
 }
 
+// The profile form and join requests require the same three football details.
+function profileProblem(profile) {
+  if (!cityName(profile?.city)) return 'Choose a city from the list.';
+  if (!['GK', 'DEF', 'MID', 'ATT'].includes(profile.position)) return 'Choose a position.';
+  if (!['Beginner', 'Intermediate', 'Advanced'].includes(profile.level)) return 'Choose a skill level.';
+  return '';
+}
+
 // Each object describes one fictional game. "size" is the number per team.
 function sampleMatches(now) {
   // Start with tomorrow if it is already too late for tonight's first game.
@@ -124,5 +132,5 @@ function leaveMatch(match) {
 
 // Let Node.js load these same functions for tests.
 if (typeof module !== "undefined") {
-  module.exports = { sampleMatches, loadMatches, cities, cityName, inLocation, spotsLeft, joinMatch, leaveMatch };
+  module.exports = { sampleMatches, loadMatches, cities, cityName, profileProblem, inLocation, spotsLeft, joinMatch, leaveMatch };
 }
