@@ -39,7 +39,33 @@ Pending requests wait if another applicant takes the last spot. The organizer ca
 
 Only the organizer sees the planner. It includes the organizer, the starting guests and accepted players. A pending request or bookmark never takes a spot. As the roster changes, the planner recalculates the teams.
 
-With at most 14 players, MatchUp can check every split with equal numbers (or one extra for Green). It first spreads goalkeepers across the teams, then minimizes the difference in total skill points, then balances outfield positions. Beginner counts as 1, Intermediate as 2 and Advanced as 3. A missing level counts as 2 and an unknown position stays flexible. These are suggestions based on self-reported details.
+#### How team balancing works
+
+MatchUp uses **exhaustive search**. The [`balanceTeams` function](teams.js) tries every way to fill Team Green and assigns the remaining players to Team Blue. The teams have equal numbers, or Green gets one extra player if the count is odd.
+
+**Why check every split?** Even a full 7v7 match has only 3,432 possible choices for Green. Checking them all guarantees the best score under the rules below. A faster approach that assigns one player at a time could miss a better split.
+
+| Full match | Players to choose for Green | Splits checked |
+| --- | --- | ---: |
+| 5v5 | 5 of 10 | 252 |
+| 6v6 | 6 of 12 | 924 |
+| 7v7 | 7 of 14 | 3,432 |
+
+Swapping Green and Blue counts as a second split. MatchUp keeps the first split with the lowest penalty.
+
+| Priority | What the algorithm compares | Penalty for a gap of one |
+| --- | --- | --- |
+| 1. Goalkeepers | Number of goalkeepers on each team | 1,000 |
+| 2. Skill | Total skill points on each team | 20 |
+| 3. Outfield positions | Gaps in defender, midfielder and attacker counts, added together | 1 |
+
+All differences are absolute. With up to 14 players, the weights ensure that each priority outweighs all lower priorities combined. For example, when two goalkeepers are available, each side gets one even if putting both together would equalize the skill totals.
+
+Beginner is worth **1 point**, Intermediate **2** and Advanced **3**. Missing levels count as Intermediate. Players without a position still count toward team size and skill.
+
+**Equal totals can hide different skill mixes.** Three advanced players and two beginners add up to 11 points. One advanced player and four intermediate players also add up to 11. If the positions match, the algorithm treats these lineups as balanced. A future improvement could break ties by spreading beginners and advanced players more evenly. The current score uses player and organizer estimates and does not track match performance.
+
+Run `node --test tests/teams.test.js` to check [the balancing rules](tests/teams.test.js).
 
 ### Make your player card
 
