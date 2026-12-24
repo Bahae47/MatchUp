@@ -8,6 +8,7 @@
   <script defer src="assets/icons.js"></script>
   <script defer src="matches.js"></script>
   <script defer src="player-card.js"></script>
+  <script defer src="inbox.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,6 +21,12 @@
         <button data-page="saved" aria-pressed="false"><i data-icon="Bookmark"></i>Saved</button>
       </nav>
       <div class="actions">
+        <button id="bell" class="icon" aria-label="Requests and notifications" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4"/>
+          </svg>
+          <span id="bellCount" hidden></span>
+        </button>
         <button id="account" aria-haspopup="dialog">Log in</button>
         <button id="create" class="primary"><i data-icon="Plus"></i>Create match</button>
       </div>
@@ -94,6 +101,37 @@
       <footer>Local demo · Fictional matches and pitch images · Changes stay in this browser</footer>
     </div>
   </main>
+  <dialog id="inbox" aria-labelledby="inboxTitle">
+    <div class="row">
+      <h2 id="inboxTitle">Match updates</h2>
+      <button class="icon" id="inboxClose" aria-label="Close match updates"><i data-icon="X"></i></button>
+    </div>
+    <div class="inboxTabs" role="group" aria-label="Match updates">
+      <button id="reviewTab">To review <span id="reviewCount"></span></button>
+      <button id="sentTab">Sent <span id="sentCount"></span></button>
+      <button id="alertsTab">Alerts <span id="alertsCount"></span></button>
+    </div>
+    <div class="row" id="inboxTools">
+      <button id="allRequests" hidden>Show all requests</button>
+      <button id="readAlerts" hidden>Mark all as read</button>
+    </div>
+    <p role="status" id="inboxStatus"></p>
+    <div id="inboxItems"></div>
+  </dialog>
+  <dialog id="requestDialog" aria-labelledby="requestHeading">
+    <form id="requestForm">
+      <div class="row">
+        <h2 id="requestHeading">Request to join</h2>
+        <button type="button" class="icon" id="requestClose" aria-label="Close join request"><i data-icon="X"></i></button>
+      </div>
+      <div><h3 id="requestGame"></h3><p id="requestWhen"></p></div>
+      <p>The organizer can see this player card while your request is pending. Your email, bookmarks and match history stay private.</p>
+      <div id="requestPreview"></div>
+      <p>Your spot is confirmed when the organizer accepts. Check the bell for updates.</p>
+      <p class="error" id="requestError" role="alert"></p>
+      <button id="sendRequest" class="primary">Send request</button>
+    </form>
+  </dialog>
   <dialog id="auth" aria-labelledby="authTitle">
     <div class="row">
       <span class="logo" aria-hidden="true"></span>

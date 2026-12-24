@@ -50,3 +50,24 @@ CREATE TABLE IF NOT EXISTS appearances (
   game TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
   PRIMARY KEY (player, game)
 );
+
+-- Confirmed places still live in entries. A pending request never takes a spot.
+CREATE TABLE IF NOT EXISTS join_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  game TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+  player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','declined')),
+  UNIQUE (game, player)
+);
+
+-- Keep a copy of the match details so cancellation notices survive deletion.
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  player INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  venue TEXT NOT NULL,
+  city TEXT NOT NULL,
+  kickoff INTEGER NOT NULL,
+  outcome TEXT NOT NULL CHECK(outcome IN ('accepted','declined','cancelled','expired')),
+  seen INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS player_updates ON notifications(player, id DESC);

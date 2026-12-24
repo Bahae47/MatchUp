@@ -19,6 +19,18 @@ Use Node.js 24. No extra packages or paid services are needed.
 
 Everyone using this local server shares one list of games. The organizer counts as a player and can cancel their own match. Returning to a window refreshes its results.
 
+### Try a join request with two accounts
+
+1. In a normal browser window, sign in as the organizer. Create a future 5v5 game with nine players including yourself.
+2. In an InPrivate or incognito window, open the same local address. Sign in with a different test account, find that game and select **Request to join**. Check the card preview, then select **Send request**.
+3. The count stays at 9/10. The applicant can withdraw from **My matches** or the bell under **Sent**.
+4. In the organizer window, open the bell → **To review** or choose **Review requests** on the game. Accept to fill the spot or decline to leave it free.
+5. Switch back to the applicant and open the bell → **Alerts**. Accepted games also appear as confirmed in **My matches**. Alerts are in the app only. MatchUp checks for updates on focus and every 15 seconds while the page is visible and no form is open.
+
+Player-created matches require approval. Sample games have no organizer, so **Join match** still gives instant entry. The offline demo also uses instant entry. Existing confirmed players keep their places after upgrading.
+
+Pending requests wait if another applicant takes the last spot. The organizer can decline them or accept one if a player leaves. Withdrawing allows a fresh request. A declined request is final for that game. Unanswered requests expire at kickoff. If the host cancels, both confirmed players and pending applicants get an alert. The bell shows the latest 50 alerts.
+
 ### Make your player card
 
 If MatchUp is already running, stop it with Ctrl+C, start it again and refresh the page. The server adds the new tables to your existing database automatically. Keep your original database file.
@@ -28,7 +40,7 @@ If MatchUp is already running, stop it with Ctrl+C, start it again and refresh t
 3. Open your card again to see **Upcoming** and **Saved**. The counts include all cities, regardless of search filters.
 4. After kickoff, games you hosted or joined appear in **Match history**. Check **I played** to count a game, or uncheck it to correct the total. A bookmark alone never counts. Sample games already deleted by older versions cannot be restored.
 
-The card and match history are private to your account in the app. Photos live inside the local database. Opening index.html directly runs the separate offline demo without accounts.
+While a request is pending, the organizer sees your current name, photo or initial, home city, position, level and number of games marked played. Your email, bookmarks and detailed history stay private. Photos live inside the local database. Opening index.html directly runs the separate offline demo without accounts.
 
 ### How login works
 
@@ -75,6 +87,8 @@ For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 c
 | server.js | Local HTTP server and API routes |
 | accounts.js | Registration, password checks and sessions |
 | games.js | Shared matches, signups and bookmarks |
+| requests.js | Request permissions, decisions and notifications |
+| inbox.js | Request preview, review cards, outgoing requests and alerts |
 | player-card.js | Card preview, photo cropping, editing and history |
 | profiles.js | Profile validation, storage and attendance checks |
 | database/local.sql | SQLite tables created on startup |
@@ -87,9 +101,5 @@ For your first edit, change “Find your” in the h1 in index.html to “Choose
 ## Development
 
 Run `node --test` in the project folder. These tests use separate databases and leave your own account data alone.
-
-## Next step
-
-Players currently join immediately when a spot is available. A future version could let the organizer review join requests. The PostgreSQL schema is a design sketch for that version.
 
 Icons from [Lucide](https://lucide.dev/). See [license](assets/lucide-LICENSE.txt).

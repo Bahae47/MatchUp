@@ -407,3 +407,67 @@ dialog input, dialog select {
   #profileForm input, #profileForm select { font-size: 16px; }
   #profileForm .pair { grid-template-columns: minmax(0,1fr); gap: 12px; }
 }
+
+/* Join requests and private match updates */
+#bell { position: relative; color: var(--pine); }
+#bell svg { width: 22px; height: 22px; }
+#bellCount {
+  position: absolute; top: -4px; right: -4px; min-width: 19px; padding: 2px 4px;
+  color: var(--pine); background: var(--lime); border-radius: 20px; font-size: 11px; font-weight: 800;
+}
+.reviewRequests { background: var(--pine); color: white; width: 100%; min-height: 42px; margin-bottom: 6px; }
+.reviewRequests:hover { background: var(--green); }
+.reviewRequests + .action { height: 34px; font-size: 13px; background: transparent; }
+.action.pending { background: #fff4db; color: #88500f; }
+#inbox { width: min(520px,94%); max-height: 88dvh; }
+#inbox, #requestDialog { box-shadow: 0 20px 60px #002a1c40; overflow-wrap: anywhere; }
+.inboxTabs { display: flex; gap: 3px; padding: 4px; margin-top: 18px; background: var(--paper); border-radius: 12px; }
+.inboxTabs button { gap: 6px; min-height: 40px; flex: 1; color: var(--muted); font-size: 14px; padding: 4px; }
+.inboxTabs button[aria-pressed=true] { color: var(--pine); background: white; box-shadow: 0 2px 6px #13251c14; }
+.inboxTabs span:not(:empty) { border-radius: 12px; padding: 2px 6px; background: #d8f5e7; color: var(--pine); font-size: 12px; }
+#inboxTools button { font-size: 14px; color: var(--green); margin-top: 15px; }
+#inboxStatus:not(:empty) { margin-top: 14px; color: var(--ink); font-weight: 600; }
+.inboxEmpty { text-align: center; padding: 38px 18px 24px; }
+.requestItem { padding: 18px 0 2px; }
+.requestItem + .requestItem { margin-top: 16px; border-top: 1px solid var(--line); }
+.requestItem h3, #requestGame { font-size: 19px; margin-bottom: 4px; }
+.applicant {
+  display: flex; gap: 12px; align-items: center; padding: 15px; border-radius: 14px;
+  background: linear-gradient(120deg,#006446,#042f26); color: white;
+}
+.requestItem .applicant { margin-top: 12px; }
+.miniPortrait {
+  display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid var(--lime);
+  border-radius: 50%; flex: none; background: #083f33; color: var(--lime); font-size: 21px; font-weight: 750;
+}
+.miniPortrait img { width: 48px; height: 48px; border-radius: 50%; }
+.applicantInfo { flex: 1; min-width: 0; }
+.applicantInfo strong { display: block; font-size: 18px; line-height: 1.2; }
+.applicantInfo span { color: #e1f4e9; display: block; margin-top: 4px; font-size: 13px; }
+.appearances { text-align: center; font-size: 12px; }
+.appearances b { display: block; font-size: 22px; color: var(--lime); }
+.decisionRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.decisionRow span { margin-right: auto; color: var(--muted); font-weight: 600; font-size: 13px; }
+.decisionRow button { height: 39px; padding-inline: 16px; font-size: 14px; }
+.decline { color: #923c1c; background: #fff3ed; }
+.decline:hover { background: #ffe7db; }
+.alertItem strong { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 14px; color: #9e421f; }
+.alertItem.accepted strong { color: var(--green); }
+.alertItem small { background: #def2e7; padding: 3px 8px; color: var(--pine); border-radius: 10px; }
+@media (max-width: 680px) {
+  .list .booking { flex-wrap: wrap; gap: 8px; }
+  .list .reviewRequests { width: auto; padding: 0 12px; font-size: 13px; margin: 0; }
+  .list .reviewRequests + .action { width: 100%; }
+  .list .action { font-size: 14px; padding-inline: 10px; }
+}
+@media (max-width: 450px) {
+  .actions { gap: 6px; }
+  #bell { width: 31px; }
+  .inboxTabs button { font-size: 13px; gap: 3px; }
+  .inboxTabs button:first-child { flex: 1.35; }
+  .decisionRow button { padding-inline: 12px; }
+  .applicant { padding: 12px; gap: 9px; }
+}
+@media (max-width: 350px) {
+  .bar .brand .logo { display: none; }
+}

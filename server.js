@@ -7,6 +7,7 @@ const types = {
   '/index.html': 'text/html', '/styles.css': 'text/css',
   '/matches.js': 'text/javascript', '/app.js': 'text/javascript',
   '/player-card.js': 'text/javascript',
+  '/inbox.js': 'text/javascript',
   '/assets/icons.js': 'text/javascript', '/assets/mark.png': 'image/png',
   '/assets/football.webp': 'image/webp', '/assets/christmas.webp': 'image/webp'
 };
@@ -62,7 +63,7 @@ function createServer(filename = path.join(__dirname, 'database', 'matchup.sqlit
     const state = () => {
       const user = accounts.session(request);
       const matches = games.list(user?.id ?? null);
-      send(200, { user, matches, profile: user ? profiles.get(user.id) : null });
+      send(200, { user, matches, profile: user ? profiles.get(user.id) : null, ...games.inbox(user?.id) });
     };
     if (request.method === 'GET' && request.url === '/api/state') return state();
     if (request.method !== 'POST' || request.headers.origin !== 'http://' + host ||
@@ -88,7 +89,7 @@ function createServer(filename = path.join(__dirname, 'database', 'matchup.sqlit
       if (action === 'profile') error = profiles.save(user.id, data);
       else if (action === 'attendance') error = profiles.attendance(user.id, data);
       else error = games.change(user.id, action, data);
-      db.exec('COMMIT');
+      db.exec(error ? 'ROLLBACK' : 'COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');
       throw err;

@@ -50,7 +50,9 @@ test('Public pages allow browsing but keep the database and actions private', as
   const state = await api('state');
   assert.equal(state.user, null);
   assert.equal(state.matches.length, 18);
-  for (const action of ['join','leave','save','unsave','create','cancel']) await api(action, {}, '', 401);
+  for (const action of ['join','leave','save','unsave','create','cancel','request','withdraw','accept','decline','read']) {
+    await api(action, {}, '', 401);
+  }
   await api('register', player, '', 403, 'https://example.org');
 });
 
@@ -91,7 +93,14 @@ test('Games are shared, bookmarks are private and only the host can cancel', asy
   const saved = find(await b.act('save', ref));
   assert.equal(saved.saved, 1);
   assert.equal(saved.host, 0);
-  assert.equal(find(await b.act('join', ref)).joined, 1);
+  await b.act('join', ref, 409);
+  const pending = find(await b.act('request', ref));
+  assert.equal(pending.requestStatus, 'pending');
+  assert.equal(pending.players, 2);
+  const [applicant] = (await a.state()).applications;
+  assert.equal(applicant.name, 'Player B');
+  await a.act('accept', { ...ref, requestId: applicant.requestId });
+  assert.equal(find(await b.state()).joined, 1);
   await b.act('join', ref, 409);
   const host = find(await a.state());
   assert.equal(host.players, 3);
@@ -176,7 +185,8 @@ test('Only past games you joined or hosted can be marked played, once per player
   await a.act('attendance', ref, 409);
   const hosted = (await a.act('create', { venue: 'Test pitch', city: 'Fès', area: 'Agdal',
     kickoff: Date.now() + 3600000, size: 5, players: 1, price: 30, level: 'All levels' })).matches.find(m => m.host);
-  await b.act('join', hosted);
+  await b.act('request', { id: hosted.id });
+  await a.act('accept', { id: hosted.id, requestId: (await a.state()).applications[0].requestId });
   // Simulate kickoff in a temporary database without waiting for a real match.
   const db = new DatabaseSync(file);
   db.prepare('UPDATE games SET kickoff=? WHERE id IN (?,?)').run(Date.now() - 60000, atlas.id, hosted.id);
@@ -196,6 +206,109 @@ test('Only past games you joined or hosted can be marked played, once per player
   await a.act('attendance', { ...ref, played: false });
   assert.equal((await a.state()).profile.history.filter(m => m.played).length, 1);
   await close();
+  fs.unlinkSync(file);
+  fs.rmdirSync(dir);
+});
+
+const fixture = { venue: 'Derby', city: 'Fès', area: 'Agdal', size: 5, players: 9, price: 25, level: 'All levels' };
+const kickoff = () => Date.now() + 3600000;
+async function group(t, file) {
+  const server = await start(t, file);
+  const host = await server.register();
+  const b = await server.register({ ...player, name: 'Player B', email: 'b@example.org' });
+  const c = await server.register({ ...player, name: 'Player C', email: 'c@example.org' });
+  const { matches } = await host.act('create', { ...fixture, kickoff: kickoff() });
+  const id = matches.find(m => m.host).id;
+  return { ...server, host, b, c, id, find: state => state.matches.find(m => m.id === id) };
+}
+
+test('Only the host sees a pending card and can decide that specific request', async t => {
+  const { host, b, c, id, find, api } = await group(t);
+  await b.act('profile', details);
+  await host.act('request', { id }, 409);
+  await b.act('request', { id });
+  await b.act('request', { id }, 409);
+  assert.equal(find(await c.state()).requestStatus, null);
+  assert.deepEqual((await c.state()).applications, []);
+  assert.deepEqual((await api('state')).applications, []);
+  const [card] = (await host.state()).applications;
+  assert.deepEqual(card, { requestId: card.requestId, game: id, name: details.name, city: 'Fès',
+    position: 'MID', level: 'Advanced', photo: null, played: 0 });
+  const choice = { id, requestId: card.requestId };
+  await c.act('accept', choice, 409);
+  await b.act('decline', choice, 409);
+  await c.act('withdraw', { id }, 409);
+  const other = (await host.act('create', { ...fixture, kickoff: kickoff() })).matches.find(m => m.host && m.id !== id);
+  await host.act('accept', { ...choice, id: other.id }, 409);
+  await b.act('withdraw', { id });
+  assert.deepEqual((await host.state()).applications, []);
+  await b.act('request', { id });
+  await host.act('accept', choice, 409);
+  const requestId = (await host.state()).applications[0].requestId;
+  await host.act('decline', { id, requestId });
+  await host.act('accept', { id, requestId }, 409);
+  assert.equal(find(await b.state()).requestStatus, 'declined');
+  assert.equal(find(await b.state()).players, 9);
+  await b.act('request', { id }, 409);
+  const [notice] = (await b.state()).notifications;
+  assert.equal(notice.outcome, 'declined');
+  assert.equal(notice.seen, 0);
+  await c.act('read', { through: notice.id });
+  assert.equal((await b.state()).notifications[0].seen, 0);
+  assert.equal((await b.act('read', { through: notice.id })).notifications[0].seen, 1);
+});
+
+test('Competing approvals cannot overbook. A player leaving frees the place', async t => {
+  const { host, b, c, id, find } = await group(t);
+  await b.act('request', { id });
+  await c.act('request', { id });
+  const { applications } = await host.state();
+  const decisions = await Promise.all(applications.map(r => host.act('accept', { id, requestId: r.requestId }, null)));
+  assert.deepEqual(decisions.map(d => d.status).sort(), [200,409]);
+  const [accepted, waiting] = find(await b.state()).joined ? [b,c] : [c,b];
+  assert.equal(find(await accepted.state()).players, 10);
+  assert.equal((await accepted.state()).notifications[0].outcome, 'accepted');
+  assert.equal(find(await waiting.state()).requestStatus, 'pending');
+  await accepted.act('withdraw', { id }, 409);
+  await accepted.act('leave', { id });
+  const [left] = (await host.state()).applications;
+  await host.act('accept', { id, requestId: left.requestId });
+  assert.equal(find(await waiting.state()).joined, 1);
+  assert.equal(find(await waiting.state()).players, 10);
+  await accepted.act('request', { id }, 409);
+});
+
+test('Cancelling alerts confirmed and pending players and removes the applications', async t => {
+  const { host, b, c, id } = await group(t);
+  await b.act('request', { id });
+  await c.act('request', { id });
+  const [first] = (await host.state()).applications;
+  await host.act('accept', { id, requestId: first.requestId });
+  await host.act('cancel', { id });
+  assert.deepEqual((await host.state()).applications, []);
+  for (const account of [b,c]) assert.equal((await account.state()).notifications[0].outcome, 'cancelled');
+  assert.deepEqual((await host.state()).notifications, []);
+});
+
+test('Pending requests survive restart, expire once at kickoff and never count as attendance', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matchup-requests-'));
+  const file = path.join(dir, 'test.sqlite');
+  const { host, b, id, close } = await group(t, file);
+  await b.act('request', { id });
+  await close();
+  const next = await start(t, file);
+  const state = token => next.api('state', null, token);
+  const [card] = (await state(host.token)).applications;
+  assert.equal(card.game, id);
+  const db = new DatabaseSync(file);
+  db.prepare('UPDATE games SET kickoff=? WHERE id=?').run(Date.now() - 1000, id);
+  db.close();
+  await next.api('accept', { player: host.id, id, requestId: card.requestId }, host.token, 409);
+  assert.equal((await state(b.token)).notifications[0].outcome, 'expired');
+  assert.equal((await state(b.token)).notifications.length, 1);
+  assert.deepEqual((await state(b.token)).profile.history, []);
+  assert.deepEqual((await state(host.token)).applications, []);
+  await next.close();
   fs.unlinkSync(file);
   fs.rmdirSync(dir);
 });

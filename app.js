@@ -36,7 +36,7 @@ function daysUntil(time) {
 
 function visible(match) {
   if (match.kickoff <= Date.now()) return false;
-  if (page === 'mine' && !match.host && !match.joined) return false;
+  if (page === 'mine' && !match.host && !match.joined && match.requestStatus !== 'pending') return false;
   if (page === 'saved' && !match.saved) return false;
   if (!inLocation(match, $('#city').value, $('#area').value)) return false;
   if ($('#skill').value && match.level !== $('#skill').value) return false;
@@ -62,8 +62,14 @@ function createCard(match) {
     date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const free = spotsLeft(match);
-  const label = match.host ? 'Cancel match' : match.joined ? 'Leave match' : free ? 'Join match' : 'Full';
+  const pending = match.requestStatus === 'pending';
+  const declined = match.requestStatus === 'declined';
+  const label = match.host ? 'Cancel match' : match.joined ? 'Leave match' :
+    pending ? 'Pending · Withdraw' : declined ? 'Request declined' : !free ? 'Full' :
+    match.requiresApproval ? 'Request to join' : 'Join match';
   const active = match.host || match.joined;
+  const disabled = declined || (!active && !pending && !free);
+  const reviewing = online && match.host;
   card.innerHTML = `
     <div class="photo pitch-${pitchNumber(match)}">
       <div class="time"><i data-icon="Clock3"></i>${day} · ${time}</div>
@@ -86,13 +92,20 @@ function createCard(match) {
         <span class="spots ${free === 1 ? 'last' : ''}">${free === 0 ? 'Full' : free === 1 ? '1 spot left' : free + ' spots left'}</span>
       </div>
       <div class="meter" aria-hidden="true">${'<span></span>'.repeat(match.players)}${'<i></i>'.repeat(free)}</div>
-      <button class="action ${active ? 'active' : ''}" ${!active && !free ? 'disabled' : ''}>
-        ${label} ${active || !free ? '' : '<i data-icon="ArrowRight"></i>'}
+      ${reviewing ? '<button class="reviewRequests"></button>' : ''}
+      <button class="action ${active ? 'active' : pending ? 'pending' : ''}" ${disabled ? 'disabled' : ''}>
+        ${label} ${active || pending || disabled ? '' : '<i data-icon="ArrowRight"></i>'}
       </button>
     </div>`;
   card.querySelector('h3').textContent = match.venue;
   card.querySelector('.level').textContent = match.level;
   card.querySelector('.place span').textContent = match.city + ' · ' + match.area;
+  if (reviewing) {
+    const review = card.querySelector('.reviewRequests');
+    const count = inbox.count(match.id);
+    review.textContent = count ? 'Review requests (' + count + ')' : 'View requests';
+    review.onclick = () => inbox.open('review', match.id);
+  }
   const bookmark = card.querySelector('.bookmark');
   bookmark.setAttribute('aria-label', 'Save ' + match.venue);
   bookmark.onclick = () => {
@@ -103,6 +116,8 @@ function createCard(match) {
   };
   card.querySelector('.action').onclick = () => {
     if (match.kickoff <= Date.now()) return render();
+    if (pending) return changeMatch('withdraw', match, 'Request withdrawn');
+    if (match.requiresApproval && !active && !disabled) return requirePlayer(() => inbox.ask(match.id));
     if (online && !match.host) return requirePlayer(() => changeMatch(match.joined ? 'leave' : 'join',
       match, (match.joined ? 'You left ' : 'You joined ') + match.venue));
     if (match.host) {
@@ -282,6 +297,7 @@ let registering = false;
 let afterLogin = null;
 let busy = false;
 let revision = 0;
+let lastState;
 
 async function api(action, data) {
   let response;
@@ -298,12 +314,14 @@ async function api(action, data) {
 }
 
 function applyState(state) {
+  lastState = JSON.stringify(state);
   const switched = user?.id !== state.user?.id;
   user = state.user;
   matches = state.matches;
   const button = $('#account');
   button.classList.toggle('player', !!user);
   playerCard.sync(state, switched);
+  inbox.sync(state, switched);
   button.title = user ? user.name + ' · My player card' : 'Log in or create account';
   button.setAttribute('aria-label', button.title);
   if (switched) {
@@ -318,12 +336,16 @@ function applyState(state) {
   render();
 }
 
-async function refresh() {
+async function refresh(background = false) {
   if (busy) return;
   const current = ++revision;
   try {
     const state = await api('state');
-    if (current === revision) applyState(state);
+    if (current !== revision) return;
+    // Leave focused buttons and open filters alone when a poll finds no changes.
+    if (background === true && lastState === JSON.stringify(state) &&
+        !matches.some(m => m.kickoff <= Date.now())) return;
+    applyState(state);
   } catch (error) {
     if (current === revision) notify(error.message);
   }
@@ -409,7 +431,7 @@ credentials.onsubmit = event => {
   return authenticate(registering ? 'register' : 'login');
 };
 $('#logout').onclick = () => authenticate('logout');
-const playerCard = setupPlayerCard($, () => showPage('all'), async (route, data) => {
+async function sendAction(route, data) {
   if (busy || !user) throw new Error('Please try again.');
   busy = true;
   revision++;
@@ -422,7 +444,9 @@ const playerCard = setupPlayerCard($, () => showPage('all'), async (route, data)
   } finally {
     busy = false;
   }
-});
+}
+const playerCard = setupPlayerCard($, () => showPage('all'), sendAction);
+const inbox = setupInbox($, sendAction, notify);
 
 async function changeMatch(action, game, message) {
   if (busy || !user) return;
@@ -450,11 +474,15 @@ async function changeMatch(action, game, message) {
 
 if (online) {
   $('footer').textContent = 'Local accounts · Sample venues are fictional · No pitch reservations or payments';
-  $('#editorInfo').textContent = 'Choose a pitch you’ve arranged in Morocco. Other players on this server will see the match.';
-  $('#cancelDialog p').textContent = 'This will remove the match for everyone who joined or saved it.';
+  $('#editorInfo').textContent = 'Choose a pitch you’ve arranged in Morocco. You’ll review each request before a player gets a spot.';
+  $('#cancelDialog p').textContent = 'The match will be removed. Confirmed players and pending applicants will receive an alert.';
   paintIcons();
   refresh();
   window.addEventListener('focus', refresh);
+  // Check for decisions while the page is open without interrupting a form.
+  window.setInterval(() => {
+    if (user && !document.hidden && !document.querySelector('dialog[open]:not(#inbox)')) refresh(true);
+  }, 15000);
 } else {
   save();
   updateLocations();
