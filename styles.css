@@ -426,7 +426,12 @@ dialog input, dialog select {
 .inboxTabs button { gap: 6px; min-height: 40px; flex: 1; color: var(--muted); font-size: 14px; padding: 4px; }
 .inboxTabs button[aria-pressed=true] { color: var(--pine); background: white; box-shadow: 0 2px 6px #13251c14; }
 .inboxTabs span:not(:empty) { border-radius: 12px; padding: 2px 6px; background: #d8f5e7; color: var(--pine); font-size: 12px; }
-#inboxTools button { font-size: 14px; color: var(--green); margin-top: 15px; }
+#inboxTools button { font-size: 14px; margin-top: 15px; }
+#allRequests { color: var(--green); }
+#readAlerts { margin-left: auto; padding-inline: 16px; }
+@media (max-width: 450px) {
+  #readAlerts { width: 100%; }
+}
 #inboxStatus:not(:empty) { margin-top: 14px; color: var(--ink); font-weight: 600; }
 .inboxEmpty { text-align: center; padding: 38px 18px 24px; }
 .requestItem { padding: 18px 0 2px; }
