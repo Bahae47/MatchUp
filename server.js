@@ -6,6 +6,7 @@ const path = require('node:path');
 const types = {
   '/index.html': 'text/html', '/styles.css': 'text/css',
   '/matches.js': 'text/javascript', '/app.js': 'text/javascript',
+  '/player-card.js': 'text/javascript',
   '/assets/icons.js': 'text/javascript', '/assets/mark.png': 'image/png',
   '/assets/football.webp': 'image/webp', '/assets/christmas.webp': 'image/webp'
 };
@@ -26,11 +27,12 @@ function serveFile(request, response) {
 }
 
 async function readBody(request) {
+  const limit = request.url === '/api/profile' ? 104096 : 4096;
   let body = '';
   request.setEncoding('utf8');
   for await (const chunk of request) {
     body += chunk;
-    if (body.length > 4096) return null;
+    if (body.length > limit) return null;
   }
   try {
     const data = JSON.parse(body);
@@ -44,13 +46,14 @@ function createServer(filename = path.join(__dirname, 'database', 'matchup.sqlit
   db.exec(fs.readFileSync(path.join(__dirname, 'database', 'local.sql'), 'utf8'));
   const accounts = require('./accounts')(db);
   const games = require('./games')(db);
+  const profiles = require('./profiles')(db);
 
   async function handle(request, response) {
     const host = request.headers.host;
     const port = request.socket.localPort;
     if (host !== '127.0.0.1:' + port && host !== 'localhost:' + port) return response.writeHead(403).end();
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    response.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if (!request.url.startsWith('/api/')) return serveFile(request, response);
 
     response.setHeader('Cache-Control', 'no-store');
@@ -58,7 +61,8 @@ function createServer(filename = path.join(__dirname, 'database', 'matchup.sqlit
     const send = (status, body) => response.writeHead(status).end(JSON.stringify(body));
     const state = () => {
       const user = accounts.session(request);
-      send(200, { user, matches: games.list(user?.id ?? null) });
+      const matches = games.list(user?.id ?? null);
+      send(200, { user, matches, profile: user ? profiles.get(user.id) : null });
     };
     if (request.method === 'GET' && request.url === '/api/state') return state();
     if (request.method !== 'POST' || request.headers.origin !== 'http://' + host ||
@@ -81,7 +85,9 @@ function createServer(filename = path.join(__dirname, 'database', 'matchup.sqlit
     db.exec('BEGIN IMMEDIATE');
     let error;
     try {
-      error = games.change(user.id, action, data);
+      if (action === 'profile') error = profiles.save(user.id, data);
+      else if (action === 'attendance') error = profiles.attendance(user.id, data);
+      else error = games.change(user.id, action, data);
       db.exec('COMMIT');
     } catch (err) {
       db.exec('ROLLBACK');

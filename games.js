@@ -16,11 +16,13 @@ function games(db) {
   function list(player) {
     const now = Date.now();
     // A replacement fixture has its own ID, so it never inherits yesterday's players.
-    db.prepare('DELETE FROM games WHERE organizer IS NULL AND kickoff <= ?').run(now);
-    const existing = new Set(db.prepare('SELECT venue FROM games WHERE organizer IS NULL').all().map(g => g.venue));
+    db.prepare(`DELETE FROM games WHERE organizer IS NULL AND kickoff <= ?
+      AND NOT EXISTS (SELECT 1 FROM entries WHERE game = games.id AND kind = 'joined')`).run(now);
+    const existing = new Set(db.prepare('SELECT venue FROM games WHERE organizer IS NULL AND kickoff > ?')
+      .all(now).map(g => g.venue));
     sampleMatches(new Date(now)).forEach((g, index) => {
       if (!existing.has(g.venue)) {
-        insert.run(g.id + '-' + g.kickoff, null, g.venue, g.city, g.area, g.kickoff,
+        insert.run(g.id + '-' + randomUUID(), null, g.venue, g.city, g.area, g.kickoff,
           g.size, g.players, g.price, g.level, g.photo || index + 1);
       }
     });

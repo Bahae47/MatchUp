@@ -331,3 +331,79 @@ dialog input, dialog select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before { transition: none !important; }
 }
+
+/* My player card */
+#account.player { overflow: hidden; font-size: 15px; }
+#account.player img, .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#profileDialog { width: min(790px, 94%); padding: 28px; max-height: 92dvh; }
+.profileTop { margin-bottom: 22px; }
+.profileLayout { display: grid; grid-template-columns: 42% minmax(0,1fr); align-items: start; gap: 30px; }
+.playerCard {
+  position: relative; isolation: isolate; overflow: hidden; text-align: center; color: white;
+  padding: 20px 20px 24px; border-radius: 22px 22px 48px 48px;
+  background:
+    linear-gradient(155deg,transparent 38%,#a4ffac10 38% 42%,transparent 42% 45%,#a4ffac10 45% 55%,transparent 55%),
+    radial-gradient(ellipse at 40% 6%,#149765,#00523d 51%,#052721 90%);
+  box-shadow: inset 0 0 0 1px #065540, inset 0 0 0 6px #064534, inset 0 0 0 7px #c6fc5980;
+}
+.playerCard::before, .playerCard::after {
+  content: ""; position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) rotate(-22deg);
+  border: 1px solid #dbffcc30; border-radius: 50%; width: 122%; height: 42%; z-index: -1;
+}
+.playerCard::after { width: 132%; height: 52%; }
+.cardHeader { font-weight: 900; font-style: italic; font-size: 20px; letter-spacing: -.055em; }
+.cardHeader em, .stats strong { color: var(--lime); }
+#cardPosition {
+  font: 850 15px/1 "Segoe UI", sans-serif; letter-spacing: .03em; color: var(--pine);
+  padding: 7px 10px; background: var(--lime); border-radius: 7px;
+}
+.portrait {
+  width: 122px; height: 122px; margin: 5px auto 14px; border: 3px solid var(--lime); overflow: hidden;
+  border-radius: 50%; display: grid; place-items: center; background: #063c33; color: var(--lime);
+  font-size: 42px; font-weight: 800; letter-spacing: -.04em; box-shadow: 0 4px 24px #05262045;
+}
+.portrait img { min-width: 0; min-height: 0; }
+#cardName { font-size: 27px; line-height: 1.1; letter-spacing: -.04em; }
+.cardCity, .roleInfo, .photoActions { display: flex; justify-content: center; gap: 6px; align-items: center; }
+.cardCity { margin-top: 7px; color: #d8f5e7; font-size: 14px; overflow-wrap: anywhere; }
+.cardCity i, .cardCity svg { width: 16px; height: 16px; }
+.roleInfo { margin: 18px 0; flex-wrap: wrap; }
+.roleInfo span { border-radius: 16px; padding: 5px 10px; background: #ffffff18; font-size: 13px; font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid #ffffff36; padding-top: 14px; }
+.stats div { font-size: 12px; color: #e2f7ec; }
+.stats div + div { border-left: 1px solid #ffffff30; }
+.stats strong { display: block; font-size: 23px; font-variant-numeric: tabular-nums; }
+.profileControls { gap: 18px; }
+.profileControls .primary { flex: 1; }
+.profileControls button:last-child { color: var(--muted); padding: 10px 4px; }
+.profileControls button:last-child:hover { color: var(--pine); text-decoration: underline; }
+#historyPanel h3 { margin: 24px 0 6px; font-size: 20px; }
+#historyList { max-height: 230px; overflow-y: auto; margin-top: 14px; }
+#historyList label {
+  display: flex; align-items: center; gap: 7px; padding: 14px 2px; border-top: 1px solid var(--line);
+  cursor: pointer; white-space: nowrap; color: var(--green); font-size: 13px;
+}
+#historyList label span { flex: 1; min-width: 0; color: var(--ink); overflow-wrap: anywhere; white-space: normal; }
+#historyList b { display: block; font-size: 15px; }
+#historyList small { color: var(--muted); font-size: 12px; font-weight: 400; }
+#historyList input { accent-color: var(--green); width: 18px; height: 18px; margin: 0; padding: 0; }
+#profileForm { gap: 13px; }
+.photoActions { justify-content: flex-start; gap: 18px; }
+.photoActions button { color: var(--green); padding: 6px 0; }
+#removePhoto { color: #9e421f; font-size: 14px; }
+.photoTip { font-size: 13px; margin-top: -8px; }
+#profileStatus { color: var(--green); font-weight: 600; }
+#profileStatus:not(:empty), #profileError:not(:empty) { margin-top: 12px; }
+@media (max-width: 720px) {
+  #profileDialog { width: min(430px,94%); padding: 18px; }
+  .profileTop { margin-bottom: 12px; }
+  .profileLayout { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .playerCard { padding: 15px 17px 20px; border-radius: 20px 20px 32px 32px; }
+  .portrait { width: 84px; height: 84px; font-size: 32px; margin: -4px auto 8px; }
+  #cardName { font-size: 23px; }
+  .roleInfo { margin: 11px 0; }
+  .stats { padding-top: 8px; }
+  .stats strong { font-size: 20px; }
+  #profileForm input, #profileForm select { font-size: 16px; }
+  #profileForm .pair { grid-template-columns: minmax(0,1fr); gap: 12px; }
+}

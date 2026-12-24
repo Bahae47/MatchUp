@@ -303,8 +303,8 @@ function applyState(state) {
   matches = state.matches;
   const button = $('#account');
   button.classList.toggle('player', !!user);
-  button.textContent = user ? user.name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase() : 'Log in';
-  button.title = user ? user.name + ' · My account' : 'Log in or create account';
+  playerCard.sync(state, switched);
+  button.title = user ? user.name + ' · My player card' : 'Log in or create account';
   button.setAttribute('aria-label', button.title);
   if (switched) {
     $('#editor').close();
@@ -350,17 +350,14 @@ function setRegistration(mode) {
 }
 
 function openAccount(next = null) {
+  if (user) return playerCard.open();
   afterLogin = next;
   credentials.reset();
-  credentials.hidden = !online || !!user;
+  credentials.hidden = !online;
   $('#localLink').hidden = online;
-  $('#logout').hidden = !user;
   if (!online) {
     $('#authTitle').textContent = 'Open player accounts';
     $('#authInfo').textContent = 'You’re in the offline demo. Double-click Start MatchUp.cmd in the project folder on Windows, or run node server.js. Then open the link below. Your offline games stay separate.';
-  } else if (user) {
-    $('#authTitle').textContent = user.name;
-    $('#authInfo').textContent = 'Logged in on this computer. Your matches and bookmarks will be here when you return.';
   } else {
     setRegistration(false);
   }
@@ -397,7 +394,7 @@ async function authenticate(action) {
     if (logout) showPage('all');
     notify(logout ? 'Logged out' : 'Welcome, ' + user.name + '!');
   } catch (error) {
-    if (logout) $('#authInfo').textContent = error.message;
+    if (logout) $('#profileError').textContent = error.message;
     else $('#authError').textContent = error.message;
     return;
   } finally {
@@ -412,6 +409,20 @@ credentials.onsubmit = event => {
   return authenticate(registering ? 'register' : 'login');
 };
 $('#logout').onclick = () => authenticate('logout');
+const playerCard = setupPlayerCard($, () => showPage('all'), async (route, data) => {
+  if (busy || !user) throw new Error('Please try again.');
+  busy = true;
+  revision++;
+  try {
+    applyState(await api(route, { ...data, player: user.id }));
+  } catch (error) {
+    busy = false;
+    await refresh();
+    throw error;
+  } finally {
+    busy = false;
+  }
+});
 
 async function changeMatch(action, game, message) {
   if (busy || !user) return;

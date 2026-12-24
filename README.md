@@ -19,6 +19,17 @@ Use Node.js 24. No extra packages or paid services are needed.
 
 Everyone using this local server shares one list of games. The organizer counts as a player and can cancel their own match. Returning to a window refreshes its results.
 
+### Make your player card
+
+If MatchUp is already running, stop it with Ctrl+C, start it again and refresh the page. The server adds the new tables to your existing database automatically. Keep your original database file.
+
+1. Sign in and select your initials in the top right. Choose **Edit profile**.
+2. Enter a name, home city, preferred position and skill level. An optional JPG, PNG or WebP up to 5 MB becomes a 224 × 224 thumbnail. Check the preview and choose **Save profile**.
+3. Open your card again to see **Upcoming** and **Saved**. The counts include all cities, regardless of search filters.
+4. After kickoff, games you hosted or joined appear in **Match history**. Check **I played** to count a game, or uncheck it to correct the total. A bookmark alone never counts. Sample games already deleted by older versions cannot be restored.
+
+The card and match history are private to your account in the app. Photos live inside the local database. Opening index.html directly runs the separate offline demo without accounts.
+
 ### How login works
 
 The browser submits the form to the Node.js server. The server saves a salted scrypt password hash in SQLite. Logging in creates a seven-day session. The browser keeps a random session token in an HttpOnly cookie and the database keeps a digest of that token. Logging out removes the session.
@@ -64,6 +75,8 @@ For 5v5, each side has 5 places. That gives 5 × 2 = 10 places. Subtract the 8 c
 | server.js | Local HTTP server and API routes |
 | accounts.js | Registration, password checks and sessions |
 | games.js | Shared matches, signups and bookmarks |
+| player-card.js | Card preview, photo cropping, editing and history |
+| profiles.js | Profile validation, storage and attendance checks |
 | database/local.sql | SQLite tables created on startup |
 | tests/accounts.test.js | HTTP tests with temporary accounts |
 | tests/matches.test.js | Automated checks of the joining rules |

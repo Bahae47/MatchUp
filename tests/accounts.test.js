@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const createServer = require('../server');
+const { DatabaseSync } = require('node:sqlite');
 
 const player = { name: 'Player A', email: 'test@example.org', password: 'only for unit tests' };
 
@@ -112,20 +113,87 @@ test('Exactly one player gets the last place', async t => {
   assert.equal((await b.state()).matches.find(m => m.id === last.id).players, 10);
 });
 
-test('Player and bookmark survive a server restart', async t => {
+test('A player, their card and a bookmark survive a server restart', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matchup-test-'));
   const file = path.join(dir, 'test.sqlite');
   const first = await start(t, file);
   const a = await first.register();
   const {id} = (await a.state()).matches.at(-1);
   await a.act('save', {id});
+  await a.act('profile', details);
   await first.close();
   assert.equal(fs.readFileSync(file).includes(player.password), false);
   const second = await start(t, file);
   const data = await second.api('state', null, a.token);
   assert.equal(data.user.id, a.id);
+  assert.equal(data.user.name, details.name);
+  assert.equal(data.profile.city, 'Fès');
+  assert.equal(data.profile.position, details.position);
   assert.ok(data.matches.some(m => m.saved && m.id === id));
   await second.close();
+  fs.unlinkSync(file);
+  fs.rmdirSync(dir);
+});
+
+const details = { name: 'Atlas Player', city: 'Fez', position: 'MID', level: 'Advanced', photo: null };
+
+test('Profiles are private, validated and editable only by their owner', async t => {
+  const { register, api } = await start(t);
+  const a = await register();
+  const b = await register({ ...player, name: 'Second', email: 'second@example.org' });
+  assert.equal((await api('state')).profile, null);
+  await api('profile', details, '', 401);
+  await api('profile', { ...details, player: a.id }, b.token, 401);
+  const result = await a.act('profile', details);
+  assert.equal(result.user.name, details.name);
+  assert.equal(result.profile.city, 'Fès');
+  assert.equal(result.profile.position, 'MID');
+  assert.equal(result.profile.level, 'Advanced');
+  for (const bad of [{ name: ' ' }, { city: '123' }, { position: 'X' }, { level: 'Pro' },
+    { photo: 'not an image' }, { photo: 'data:image/svg+xml;base64,AAA' }, { photo: 'A'.repeat(100001) }]) {
+    await a.act('profile', { ...details, name: 'Should never save', ...bad }, 409);
+  }
+  assert.equal((await a.state()).user.name, details.name);
+  assert.equal((await b.state()).user.name, 'Second');
+  assert.deepEqual((await b.state()).profile, { photo: null, history: [] });
+  const updated = await a.act('profile', { ...details, city: 'أزرو', position: 'GK' });
+  assert.equal(updated.profile.city, 'أزرو');
+  assert.equal(updated.profile.position, 'GK');
+});
+
+test('Only past games you joined or hosted can be marked played, once per player', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matchup-history-'));
+  const file = path.join(dir, 'history.sqlite');
+  const { register, close } = await start(t, file);
+  const a = await register();
+  const b = await register({ ...player, name: 'Other', email: 'other@example.org' });
+  const atlas = (await a.state()).matches.find(m => m.venue === 'Atlas Arena');
+  const ref = { id: atlas.id, played: true };
+  await a.act('join', ref);
+  await b.act('save', ref);
+  await a.act('attendance', ref, 409);
+  const hosted = (await a.act('create', { venue: 'Test pitch', city: 'Fès', area: 'Agdal',
+    kickoff: Date.now() + 3600000, size: 5, players: 1, price: 30, level: 'All levels' })).matches.find(m => m.host);
+  await b.act('join', hosted);
+  // Simulate kickoff in a temporary database without waiting for a real match.
+  const db = new DatabaseSync(file);
+  db.prepare('UPDATE games SET kickoff=? WHERE id IN (?,?)').run(Date.now() - 60000, atlas.id, hosted.id);
+  db.close();
+  const current = await a.state();
+  assert.equal(current.profile.history.length, 2);
+  assert.ok(current.profile.history.some(m => m.id === hosted.id && m.host));
+  assert.ok(current.matches.some(m => m.venue === atlas.venue && m.id !== atlas.id && !m.joined));
+  assert.equal((await b.state()).profile.history.length, 1);
+  await a.act('attendance', { ...ref, played: 'yes' }, 409);
+  await b.act('attendance', ref, 409);
+  await a.act('attendance', ref);
+  await a.act('attendance', ref);
+  await a.act('attendance', { id: hosted.id, played: true });
+  assert.equal((await a.state()).profile.history.filter(m => m.played).length, 2);
+  assert.equal((await b.state()).profile.history[0].played, 0);
+  await a.act('attendance', { ...ref, played: false });
+  assert.equal((await a.state()).profile.history.filter(m => m.played).length, 1);
+  await close();
   fs.unlinkSync(file);
   fs.rmdirSync(dir);
 });

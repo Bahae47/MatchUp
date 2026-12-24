@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="assets/icons.js"></script>
   <script defer src="matches.js"></script>
+  <script defer src="player-card.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -115,8 +116,68 @@
       <button id="authSubmit" class="primary">Log in</button>
       <div class="switch"><span id="switchText">New to MatchUp?</span> <button type="button" id="authSwitch">Create account</button></div>
     </form>
-    <button class="primary" id="logout" hidden>Log out</button>
     <a id="localLink" href="http://127.0.0.1:4317/" hidden>Open local MatchUp</a>
+  </dialog>
+  <dialog id="profileDialog" aria-labelledby="profileTitle">
+    <div class="row profileTop">
+      <h2 id="profileTitle">My player card</h2>
+      <button class="icon" id="profileClose" aria-label="Close profile"><i data-icon="X"></i></button>
+    </div>
+    <div class="profileLayout">
+      <section class="playerCard" aria-label="Player card">
+        <div class="row cardHeader">
+          <strong id="cardPosition"></strong><span>Match<em>Up</em></span>
+        </div>
+        <div class="portrait" id="portrait"></div>
+        <h3 id="cardName" dir="auto"></h3>
+        <div class="cardCity"><i data-icon="MapPin"></i><bdi id="cardCity"></bdi></div>
+        <div class="roleInfo"><span id="cardRole"></span><span id="cardLevel"></span></div>
+        <div class="stats">
+          <div><strong id="playedCount">0</strong>Played</div>
+          <div><strong id="upcomingCount">0</strong>Upcoming</div>
+          <div><strong id="savedCount">0</strong>Saved</div>
+        </div>
+      </section>
+      <div class="profilePanel">
+        <section id="historyPanel">
+          <div class="row profileControls">
+            <button class="primary" id="editProfile">Edit profile</button>
+            <button id="logout">Log out</button>
+          </div>
+          <h3>Match history</h3>
+          <p id="historyHint"></p>
+          <div id="historyList"></div>
+          <button id="profileBrowse" class="action">Find matches <i data-icon="ArrowRight"></i></button>
+        </section>
+        <form id="profileForm" hidden>
+          <div class="photoActions">
+            <button type="button" id="choosePhoto">Add photo</button>
+            <button type="button" id="removePhoto">Remove photo</button>
+            <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+          <p class="photoTip">JPG, PNG or WebP up to 5 MB. Photos are cropped to a square.</p>
+          <label>Player name<input id="profileName" required minlength="2" maxlength="40" autocomplete="nickname" dir="auto"></label>
+          <label>Home city<input id="profileCity" list="cities" required maxlength="50" placeholder="e.g. Fès" dir="auto"></label>
+          <div class="pair">
+            <label>Position<select id="profilePosition" required>
+              <option value="">Choose</option>
+              <option value="GK">Goalkeeper</option><option value="DEF">Defender</option>
+              <option value="MID">Midfielder</option><option value="ATT">Attacker</option>
+            </select></label>
+            <label>Skill level<select id="profileLevel" required>
+              <option value="">Choose</option>
+              <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+            </select></label>
+          </div>
+          <div class="row profileControls">
+            <button class="primary" id="saveProfile">Save profile</button>
+            <button type="button" id="discardProfile">Cancel</button>
+          </div>
+        </form>
+        <p class="error" role="alert" id="profileError"></p>
+        <p role="status" id="profileStatus"></p>
+      </div>
+    </div>
   </dialog>
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="newMatch">
